@@ -612,3 +612,39 @@ VT 仍只有 **38 个可用页面 / 13 个缺失 bundle**，缺失 `LDRes/prgrou
 - 最终 `unity recompile` 为 up_to_date、**0 errors / 0 warnings**；水 Shader supported=true、hasError=false、diagnostics 为空。用 Editor API 保存默认场景为 **Day、Cycle=true、240 秒、小精灵隐藏、scene dirty=false**，水诊断视图关闭，使用实时波纹时间。启动器 `-Preset Day -Cycle -HideFairy` 恢复可操作 Play 预览，面板可随时显示精灵。
 
 最新证据目录 `.artifacts/validation/afk-recovered/2026-10-10/shore-waves/` 包含 `verification.json`、`shore-waves-probe.json`、`verification-advanced.json`、`verification-fairy.json`、`compile.json`、`shader-diagnostics.json`、`saved-scene.json`、`launcher.log`、`live-status.json`、`PlayMode-HeroStudy.json`、Foundation/Architecture/Unity 日志及截图动图。本轮没有修改 GF、vendor/shared、平台 Runtime/Editor、Packages 或 ProjectSettings；细 VT 的 13 个缺失 bundle 和既有复现差距仍保留，不把该优化声称为原游戏完全一致或移动/微信发布验收。
+
+## 2026-10-11：1080×2160 基础 UI 流程图
+
+更新 `doc/UI设计/UI流程图.drawio`，包含启动与资源流程、登录与角色进入、竖屏大厅布局、大厅功能与返回路径四页。所有界面采用中文方块；设计分辨率为 **1080×2160（1:2）**，启动与登录界面框以 360×720 展示，大厅以 540×1080 展示。流程说明位于界面框外，不属于游戏屏幕内容。
+
+- 实际检查 drawio XML：4 页、177 个图形/文字节点、64 条连线；节点 ID、连线端点、跨页链接、页面边界和三个界面框的 1:2 比例均通过。
+- 使用本机 draw.io **30.3.14** 逐页导出 PNG，检查全部四页的中文、连线与布局。最终图片和导出日志在 `.artifacts/ui-flow/page-1-final.png` 至 `page-4-final.png`、`final-1.log` 至 `final-4.log`；最终导出错误日志为空。
+- `tools/Test-Foundation.ps1` 实际执行通过：**85/85**；服务端输出 `SERVER_FOUNDATION_READY scenes=1 deterministicFrames=20`。
+- `tools/Test-Architecture.ps1` 实际执行**未通过**：在第 86 行发现既有 `shared/com.insectspace.contracts/bin.meta` 的 GUID 不是 32 位十六进制。该文件时间为 2026-09-30，属于被忽略的本地产物；本轮未修改或清理该文件，也未把此结果记录为架构检查通过。
+- 本次仅修改设计图与验证文档，没有变更 Unity 源码、场景或资源，未执行 Unity EditMode/PlayMode、在线 UI 或微信真机验证。图中的账号、活动、社交及成长入口为规划，不代表功能已实现。
+
+### 同日追加：蛊虫独立页与大厅切换
+
+以用户最新保存的 drawio 为基线，新增第 05 页「蛊 · 空窍与用养炼」，界面框仍为 540×1080，对应 **1080×2160（1:2）**。中央为可编辑圆形空窍、独立颜色窍壁与带波形液面的真元水；拥有蛊虫、饥饿值、心情、选中状态与「用 / 养 / 炼」同页操作均已标注。图外说明包含液体 Shader、沉浮表现、大厅入口放大进入及缩回返回动画，动画建议时长为 0.3～0.45 秒。
+
+- 保留用户调整过的大厅、底部真元圆形入口、功能流程及草稿区。仅更新 7 个相关既有节点的链接或文字，核对所有既有节点的几何位置和大小未改变；启动、登录两页 XML 内容保持一致。保存前检查文件 SHA-256，避免覆盖生成期间的新保存。
+- 实际检查 5 页、237 个图形/文字节点、72 条连线，图内引用与跨页链接有效，四个界面框均为 1:2；新页各元素在页面边界内。旧页草稿区按用户原样保留，不计为本次布局越界问题。
+- 使用 draw.io 导出并检查第 03～05 页：`.artifacts/ui-flow/gu-update-page-3.png` 至 `gu-update-page-5.png`。独立导出配置目录下的三份最终错误日志为空；此前第一次导出成功但出现 Chromium 缓存访问提示，未把该次日志记作无错误。
+- 本轮 `Test-Foundation.ps1` 首次 **84/85**，`economy.kcp-resource-room-client-server-end-to-end` 在 `EconomyTests.cs:274` 的状态 hash 比较失败；保留报告于 `.artifacts/ui-flow/gu-foundation-first.json`。未修改代码，完整复跑后 **85/85**，服务端启动通过，日志为 `gu-foundation-retry.log`；首次失败原因未在本轮定位。
+- 本轮 `Test-Architecture.ps1` 仍因既有 `shared/com.insectspace.contracts/bin.meta` GUID 不符合格式而失败。未执行 Unity 测试或真机验证；本轮交付仅为设计图，未实现液体 Shader、动画、心情数值或游戏操作逻辑。
+
+### 同日追加：角色、背包、道痕与杀招四页
+
+以用户最新保存的 `doc/UI设计/UI流程图.drawio` 为基线，新增第 06～09 页「角色属性 · 形象与技能装备」「背包 · 分类与物品操作」「修炼道痕 · 多领域成长」「杀招 · 六槽组合与熟练度」。四个界面框均为 **540×1080**，对应 **1080×2160（1:2）**。大厅底栏、功能总览及蛊虫页的相关入口已关联新页面。
+
+- 角色页包含当前数值、技能装备、3D 形象占位及常态/催动预览；背包包含消耗品、材料、装备、任务分类与物品操作；道痕页包含总量、领域数量/等级/进度及元石、真元培养，抽象背景图保持空白；杀招页包含 **6 个组合槽、8 套方案**、月光蛊与小光蛊组合示例、熟练度与伤害成长、试演、分享码和导入预览。
+- 只读核对 `doc/参考/参考世界观/蛊真人.txt` 中铜皮蛊、黑鬃蛊、水蛛蛊、冰晶蛊及月光蛊/小光蛊搭配的原文。摘要、章节与行号记录于 `doc/UI设计/角色外观与培养说明.md`，区分原文催动效果与本次游戏设计。源文件 SHA-256 仍为 `07afe4646b25c3c7fd39243ad5b162777331400820be746b7654de6831e9c296`。
+- 实际检查 XML：**9 页、434 个图形/文字节点、83 条连线**；节点引用、跨页链接与新页边界有效，四个新增界面比例正确，杀招槽位/方案数量与道痕空白背景符合要求。对比保存前备份，未删除既有节点，既有几何位置与大小全部保留；仅更新 17 个相关既有节点的文字或链接，启动与登录两页未变。
+- 使用 draw.io 导出并目视检查第 03～09 页，包含大厅、功能总览、蛊虫页及四个新增页面。证据为 `.artifacts/ui-flow/growth-page-3.png` 至 `growth-page-9.png` 与对应导出日志；七份最终导出错误日志均为空。保存前备份为同目录的 `before-growth-<SHA256>.drawio`。
+- 本轮 `tools/Test-Foundation.ps1` 实际执行 **85/85 通过**，服务端输出 `SERVER_FOUNDATION_READY scenes=1 deterministicFrames=20`，见 `.artifacts/ui-flow/growth-foundation.log`。`tools/Test-Architecture.ps1` 仍在第 86 行因既有 `shared/com.insectspace.contracts/bin.meta` GUID 格式错误而失败；未修改或清理该平台目录下的本地产物。
+- 本轮只交付设计图和说明文档，未实现角色外观、背包、道痕培养、杀招组合/熟练度或分享码逻辑，未执行 Unity EditMode/PlayMode、在线流程或真机验证。图中数值为示例；组合变更后的熟练度继承等未确定规则已标为建议或待确认。
+
+### 合入前复核
+
+- 主线 `6f75c61` 中的流程图共 9 页。按 XML 中的 `mxCell[@vertex="1"]` 统计，入库版本有 **430 个图形/文字节点**，与上文设计阶段记录的 434 个不同。另有 83 条连线，节点引用和 45 个跨页链接均有效。
+- 在 `6f75c61` 的干净工作树中，`Test-Architecture.ps1`、`Test-ClientEnvironment.ps1` 和 `Test-Foundation.ps1` 均通过（85/85，服务端启动验证通过）。未改动原工作区的 `bin.meta`。本次仅补充文档，未运行 Unity EditMode/PlayMode。
