@@ -648,3 +648,14 @@ VT 仍只有 **38 个可用页面 / 13 个缺失 bundle**，缺失 `LDRes/prgrou
 
 - 主线 `6f75c61` 中的流程图共 9 页。按 XML 中的 `mxCell[@vertex="1"]` 统计，入库版本有 **430 个图形/文字节点**，与上文设计阶段记录的 434 个不同。另有 83 条连线，节点引用和 45 个跨页链接均有效。
 - 在 `6f75c61` 的干净工作树中，`Test-Architecture.ps1`、`Test-ClientEnvironment.ps1` 和 `Test-Foundation.ps1` 均通过（85/85，服务端启动验证通过）。未改动原工作区的 `bin.meta`。本次仅补充文档，未运行 Unity EditMode/PlayMode。
+
+## 2026-12-24：MUD 单主页玩法原型
+
+将 Bootstrap 大厅改为单页 MUD 对话与常驻角色属性；竖屏上下布局、横屏左右布局。故事对话从青茅山清晨走到开窍登记，再进入学堂试招；命令选项和文字输入进入同一记录。使用既有 `MoonlightBattleState` integer-frame 规则执行本地普攻、月刃、真元消耗及冷却。新手故事与战斗显式标记 LOCAL；没有角色服务支持的字段标注待确认/未接入。
+
+- 在线主页仍保留手机号登录、Token 缓存校验、显式请求世界路由及退出流程；身份或网络失败只显示在线错误，不启动本地故事/战斗。角色资料未有在线读接口时不显示虚构数值。
+- 增加 `design/narrative/MUD-Prototype.md`，记录当前素材盘点、章节资产目录约定、授权/版本/包体要求与分阶段交付。当前 13 个场景、359 个 `.asset`、78 个材质及模型/图像资源均只盘点，不移动或删除；本轮不新增图片、模型、音频或场景。
+- `tools/Test-Foundation.ps1` 在初版通过 85/85。加入手动推进、旁白跳过与回顾、十个测试预设、NPC 关系和课后指点后，最终通过 **92/92**，服务端启动输出 `SERVER_FOUNDATION_READY scenes=1 deterministicFrames=20`。新增 7 项覆盖事件去重与快照、信任相同但履约不同的分支、家老复盘、预设重建与权限、战斗帧和退出。
+- `tools/Test-Architecture.ps1` 在原工作区被既有的 `shared/com.insectspace.contracts/bin.meta` GUID 格式问题阻断，未改动该文件。使用 Git 列出的受管源码与新增文件复制测试所需目录，排除被忽略的构建产物，隔离副本通过 SDK 哈希、12 个程序集、依赖方向、确定性代码及双引擎清单检查。
+- `tools/Invoke-Unity.ps1` 未找到项目锁定的 Unity **6000.6.3f1** 和团结 **2022.3.62t16**。另在隔离工程中用本机 Unity **6000.6.7f1** 运行兼容性测试。初次 `-nographics` 出现 24 项 `RenderTexture.Create failed`。启用 D3D11 后，最终 PlayMode **58/58**、EditMode **46/46** 通过。主页测试覆盖输入、按选项推进、切换预设、取消保留战斗、跳回世界、文本转义及在线转录最多保留 100 条记录。
+- 隔离工程额外使用临时相机和 RenderTexture 检查 1440×900 和 540×1170 的主页、对话和选择区。报告和截图位于本机 `.artifacts/mud-compat-1224/`。兼容性结果不覆盖锁定版本、在线 UI 手动操作、微信真机、服务端关系存档和正式奖励。

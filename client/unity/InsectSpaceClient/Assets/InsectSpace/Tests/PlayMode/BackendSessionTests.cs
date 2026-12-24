@@ -55,6 +55,27 @@ namespace InsectSpace.Tests
         }
 
         [Test]
+        public void OnlineTranscriptKeepsOnlyTheLatestHundredEntries()
+        {
+            var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                .Single(value => value.GetName().Name == HotUpdateLoader.AssemblyName);
+            var panelType = assembly.GetType("InsectSpace.Gameplay.Modules.BackendLobbyPanel", true);
+            var root = new GameObject("Online transcript bounds test");
+            try
+            {
+                var panel = root.AddComponent(panelType);
+                var append = panelType.GetMethod("AppendOnline", BindingFlags.Instance | BindingFlags.NonPublic);
+                var entries = (System.Collections.Generic.List<string>)panelType
+                    .GetField("onlineTranscript", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(panel);
+                for (int i = 0; i < 150; i++) append.Invoke(panel, new object[] { "entry-" + i });
+                Assert.AreEqual(100, entries.Count);
+                Assert.AreEqual("entry-50", entries[0]);
+                Assert.AreEqual("entry-149", entries[99]);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void FailedReplacementNeverLeavesPreviousAccountCached()
         {
             var protector = new TestOnlyProtector();
@@ -78,6 +99,9 @@ namespace InsectSpace.Tests
                 yield return null; yield return null; yield return null;
                 Assert.IsTrue(root != null && boot.Ready);
                 Assert.IsNull(root.transform.Find("InsectSpace Bootstrap Canvas"));
+                var home = GameObject.Find("InsectSpace MUD Home");
+                Assert.IsNotNull(home, "The single MUD home should remain after bootstrap completes.");
+                Assert.IsNotNull(home.GetComponentInChildren<Canvas>(true));
                 Assert.AreEqual(1f, boot.Progress);
             }
             finally { if (root != null) Object.Destroy(root); }

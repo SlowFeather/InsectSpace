@@ -51,6 +51,17 @@ namespace InsectSpace.Gameplay
             var presence = new WorldPresenceStore();
             services.Add(presence);
             services.Add<IWorldPresence>(presence);
+            if (context.Configuration.localSmokeMode)
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                const bool allowTestProgress = true;
+#else
+                const bool allowTestProgress = false;
+#endif
+                var relationships = new NpcRelationshipStore(allowTestProgress);
+                services.Add<INpcRelationships>(relationships);
+                services.Add(new MudChapter(relationships));
+            }
             services.Add(tables);
             var quality = tables.TbQualityProfile.Get((int)context.Configuration.quality);
             QualityController.Apply(context.Configuration.quality, quality.TargetFps);

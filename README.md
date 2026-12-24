@@ -7,11 +7,13 @@
 1. 首次运行 `./tools/Initialize-Client.ps1 -Engine Tuanjie` 创建共享源码链接；用 **Tuanjie 1.10.4 / 2022.3.62t16** 打开 `client/tuanjie/InsectSpaceClient`，或用 **Unity 6.6 / 6000.6.3f1** 打开 `client/unity/InsectSpaceClient`。不要用不同引擎升级同一个目录。
 2. 执行菜单 `InsectSpace > Foundation > Open Bootstrap Scene`。
 3. 点击 Play。Console 应出现 `FOUNDATION_READY modules=8 tables=4`。
-4. 打开 `InsectSpace > Foundation > Runtime Status` 查看启动状态、表数量和高/中/低画质切换。
+4. 默认本地烟雾配置会显示 **LOCAL MUD** 单主页；角色属性、剧情对话和临时月光试招都在同一页。打开 `InsectSpace > Foundation > Runtime Status` 可查看启动状态、表数量和高/中/低画质切换。
+
+剧情随手动输入推进。点击选项或输入编号、原文，石阶闲谈和课后复盘也可自由回答。`跳过` 只略过旁白，`回顾` 重读最近跳过的段落，`关系` 查看信任、约定和已知信息。LOCAL 编辑器或开发构建可点“测试进度”，或输入 `跳转 7` 比较赴约与失约、`跳转 10` 直接试招。选择预设会重置本次临时进度，详见 [MUD 节点表](design/narrative/MUD-Prototype.md#测试进度)。
 
 首次成功编译后会自动生成启动场景和必要设置。启动场景是斜向俯视的灰盒，不代表最终美术品质；原 SampleScene 保留，团结使用 `.scene`，Unity 使用 `.unity`。
 
-默认是明确标识的 **LOCAL SMOKE**：真实初始化 GF / YooAsset、读取真实 Luban 二进制表、通过独立热更程序集入口注册 8 个业务模块、执行 20 个空战斗帧后返回本地世界状态。它不伪装成真实登录、在线玩家或真实战斗。编辑器模式不执行原生 HybridCLR 注入。
+默认是明确标识的 **LOCAL SMOKE / LOCAL MUD**：真实初始化 GF / YooAsset、读取真实 Luban 二进制表、通过独立热更程序集入口注册 8 个业务模块，并执行底座空战斗 smoke。随后单页 MUD 原型使用章节对话和既有整数帧月光战斗规则进行本机演示；演示角色、战斗与奖励不写正式存档，不伪装成在线角色或服务端结算。编辑器模式不执行原生 HybridCLR 注入。
 
 ## 工具命令
 
@@ -90,6 +92,7 @@ GF 核心沿用参考项目 `GameFramework` 的 **1.0.0-alpha.7 预编译 SDK**�
 ## 先读这些
 
 - [整体架构](docs/Architecture.md)
+- [MUD 单页原型与素材整理](design/narrative/MUD-Prototype.md)
 - [玩家剧情与长期世界设计](design/narrative/README.md)（内部策划：九幕二十四章、主支线、服务器活动、修炼与经济）
 - [团结微信与 Unity Web 双引擎开发](docs/Dual-Engine.md)
 - [分组开发与核心维护](docs/Team-Ownership.md)

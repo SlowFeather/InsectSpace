@@ -214,6 +214,7 @@ foreach (var test in CultivationTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in GuPathTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in WorkshopTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in MoonlightTests.Cases()) Run(test.Name, test.Run);
+foreach (var test in MudTests.Cases()) Run(test.Name, test.Run);
 
 Directory.CreateDirectory(".artifacts/validation");
 File.WriteAllText(".artifacts/validation/foundation-tests.json",

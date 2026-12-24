@@ -6,6 +6,9 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/NpcRelationships/NpcRelationshipStore.cs" Link="NpcRelationshipStore.cs" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Content/MudChapter.cs" Link="MudChapter.cs" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Presentation/MudPrototypeSession.cs" Link="MudPrototypeSession.cs" />
     <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/GuWorkshop/WorkshopClient.cs" Link="WorkshopClient.cs" />
     <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/GuPaths/GuPathClient.cs" Link="GuPathClient.cs" />
     <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/Cultivation/CultivationClient.cs" Link="CultivationClient.cs" />
