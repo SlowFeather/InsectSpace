@@ -53,6 +53,77 @@ public sealed class WorkshopService
     }
     public WorkshopSnapshot Snapshot(EconomyPrincipal principal, CultivationSnapshot growth)
     { lock (economy.WorkshopGate) { ValidateGrowth(principal, growth); return State(principal, growth, Character(principal), Now()); } }
+
+    internal sealed record SavedInventory(long Revision, long NextInstance, GuInstance[] Inventory,
+        WorkshopMaterial[] Materials, long[] Loadout, long ServerSeconds);
+
+    internal SavedInventory Export(EconomyPrincipal principal, CultivationSnapshot growth)
+    {
+        lock (economy.WorkshopGate)
+        {
+            var s = Snapshot(principal, growth);
+            return new(s.Revision, Character(principal).NextInstance, s.Inventory.ToArray(),
+                s.Materials.ToArray(), s.Loadout.ToArray(), s.ServerSeconds);
+        }
+    }
+
+    internal void Restore(EconomyPrincipal principal, CultivationSnapshot growth, SavedInventory saved)
+    {
+        lock (economy.WorkshopGate)
+        {
+            var e = Character(principal);
+            if (e.Revision != 0 || saved.NextInstance < 1 || saved.Inventory.Any(g => g.Id >= saved.NextInstance) ||
+                saved.ServerSeconds < 0) throw new InvalidDataException("Invalid workshop counters.");
+            e.Revision = saved.Revision;
+            e.NextInstance = saved.NextInstance;
+            e.Inventory = saved.Inventory.ToDictionary(g => g.Id);
+            e.Materials = saved.Materials.ToDictionary(m => m.Id, m => m.Count);
+            e.Loadout = saved.Loadout;
+            lastTime = saved.ServerSeconds;
+            if (!Catalog.ValidSnapshot(Snapshot(principal, growth)))
+                throw new InvalidDataException("Incompatible workshop inventory.");
+        }
+    }
+
+    // Server-side LOCAL fixtures only. There is deliberately no grant command in WorkshopPacket.
+    internal WorkshopResult GrantLocal(EconomyPrincipal principal, bool gu, int definitionId, int quantity,
+        out long[] instanceIds)
+    {
+        lock (economy.WorkshopGate)
+        {
+            instanceIds = Array.Empty<long>();
+            var e = Character(principal);
+            if (economy.WorkshopAccount(principal).Phase == ReservePhase.InBattle) return WorkshopResult.BattleActive;
+            if (quantity < 1) return WorkshopResult.InvalidRequest;
+            if (e.Revision == long.MaxValue) return WorkshopResult.CapacityExceeded;
+            if (gu)
+            {
+                if (!Catalog.Care.TryGetValue(definitionId, out var care)) return WorkshopResult.InvalidRequest;
+                long now = Now();
+                if (quantity > WorkshopSnapshot.MaxInstances - e.Inventory.Count ||
+                    e.NextInstance > long.MaxValue - quantity || now > long.MaxValue - care.FedSeconds)
+                    return WorkshopResult.CapacityExceeded;
+                instanceIds = new long[quantity];
+                for (int i = 0; i < quantity; i++)
+                {
+                    long id = e.NextInstance++;
+                    e.Inventory.Add(id, new GuInstance(id, definitionId, false, now + care.FedSeconds));
+                    instanceIds[i] = id;
+                }
+            }
+            else
+            {
+                if (!Catalog.Items.ContainsKey(definitionId)) return WorkshopResult.InvalidRequest;
+                int count = e.Materials.GetValueOrDefault(definitionId);
+                if (quantity > 9999 - count || count == 0 && e.Materials.Count >= WorkshopSnapshot.MaxMaterials)
+                    return WorkshopResult.CapacityExceeded;
+                e.Materials[definitionId] = count + quantity;
+            }
+            e.Revision++;
+            return WorkshopResult.Ok;
+        }
+    }
+
     public WorkshopResponse Handle(EconomyPrincipal principal, WorkshopRequest request, CultivationSnapshot growth)
     {
         lock (economy.WorkshopGate)

@@ -16,31 +16,20 @@ namespace InsectSpace.Server.Economy;
 public sealed class LocalEconomyHost : IDisposable
 {
     private readonly INetworkServerChannel channel;
-    public EconomyService Service { get; }
+    public LocalPlayerServices Player { get; }
+    public EconomyService Service => Player.Service;
     public LocalEconomyBattleHost Battle { get; }
     public LocalMoonlightBattleHost Moonlight { get; }
-    public CultivationService Cultivation { get; }
-    public GuPathService GuPaths { get; }
-    public WorkshopService Workshop { get; }
-    public EconomyPrincipal Principal { get; } = new(1, "local-home", "local-world", 1);
+    public CultivationService Cultivation => Player.Cultivation;
+    public GuPathService GuPaths => Player.GuPaths;
+    public WorkshopService Workshop => Player.Workshop;
+    public EconomyPrincipal Principal => Player.Principal;
     public int Port => ((IPEndPoint)channel.LocalEndPoint).Port;
     public LocalEconomyHost(int port, int battlePort = 0, int battleOperationLimit = EconomyService.MaxOperations, bool workshopMode = false,
         int moonlightBattlePort = 0,
         IWorkshopClock workshopClock = null, IWorkshopRandom workshopRandom = null, WorkshopCatalog workshopCatalog = null)
     {
-        Service = new EconomyService(new InMemoryEconomyStore(), new[]
-        { new WorldActionPrice("local-world-skill", new StoneAmounts(3, 0)), new WorldActionPrice("local-world-premium", new StoneAmounts(0, 1)) });
-        Service.CreateAccount(Principal, 100, 100);
-        Service.GrantReward(Principal, RewardSource.Activity, "local-activity-fixture", 100);
-        Service.ApplyVerifiedRecharge(Principal, "local-simulated-paid-order", 10);
-        Cultivation = new CultivationService(new InMemoryCultivationStore(), new ServerAptitudeRandom());
-        Cultivation.CreateCharacter(Principal);
-        GuPaths = new GuPathService(GuPathService.LoadLocalCatalog());
-        GuPaths.CreateCharacter(Principal);
-        // Explicit LOCAL inventory fixture, never an authenticated reward. Rank gates still apply.
-        if (!workshopMode) foreach (var gu in GuPaths.Catalog.Entries) GuPaths.GrantOwned(Principal, "local-gu-fixture-" + gu.Id, gu.Id);
-        if (workshopMode)
-        { Workshop = new WorkshopService(Service, workshopCatalog ?? WorkshopService.LoadLocalCatalog(), workshopClock, workshopRandom); Workshop.CreateCharacter(Principal); }
+        Player = new LocalPlayerServices(workshopMode, workshopClock, workshopRandom, workshopCatalog);
         Battle = new LocalEconomyBattleHost(Service, Principal, battlePort, battleOperationLimit);
         Moonlight = new LocalMoonlightBattleHost(moonlightBattlePort);
         channel = new TcpServerChannelProvider().CreateChannel("Economy.LocalDevelopment", new LocalPlayerPacketCodec());

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "ranks": [
+    { "rank": 1, "hp": 110, "attack": 12, "defense": 9,  "xpFirst": 150, "xpPeak": 480, "power": 2, "trial": "trial-1", "fee": 100 },
+    { "rank": 2, "hp": 202, "attack": 22, "defense": 18, "xpFirst": 560, "xpPeak": 1230, "power": 2, "trial": "trial-2", "fee": 220 },
+    { "rank": 3, "hp": 316, "attack": 35, "defense": 30, "xpFirst": 0, "xpPeak": 0, "power": 1, "trial": "", "fee": 0 }
+  ],
+  "overrides": [
+    { "level": 4, "xp": 460 },
+    { "level": 8, "hp": 295 }
+  ],
+  "combat": {
+    "armorHalf": 90, "energyUnit": 10, "regen": 1, "masteryHalf": 60, "masteryCapBp": 1600,
+    "maxMastery": 120, "maxFrames": 1200, "hpSpreadBp": 600, "attackSpreadBp": 1500
+  },
+  "heroes": [
+    { "id": "scout", "name": "巡山弟子", "hpBp": 10000, "attackBp": 10000, "defenseBp": 10000 },
+    { "id": "guard", "name": "护送弟子", "hpBp": 10500, "attackBp": 9500, "defenseBp": 11500 }
+  ],
+  "equipment": [
+    { "id": "bracer", "name": "竹纹护腕", "attack": 2, "defense": 2, "resistBp": 0 },
+    { "id": "vest", "name": "藤编护衣", "attack": 1, "defense": 5, "resistBp": 200 }
+  ],
+  "forge": { "cap": 6, "firstCost": 36, "costGrowthBp": 13500, "half": 4, "attackCapBp": 3200, "defenseCapBp": 2800, "itemCount": 2 },
+  "skills": [
+    { "id": "moon-blade", "name": "月刃", "gu": 1001, "damageBp": 22500, "cooldown": 60, "cost": 10 },
+    { "id": "short-arc", "name": "短弧", "gu": 1001, "damageBp": 15500, "cooldown": 40, "cost": 7 },
+    { "id": "long-arc", "name": "蓄月", "gu": 2001, "damageBp": 31000, "cooldown": 80, "cost": 15 }
+  ],
+  "encounters": [
+    { "id": "bamboo", "name": "竹林清道", "level": 2, "hp": 164, "attack": 12, "defense": 9, "resistBp": 0 },
+    { "id": "trial-1", "name": "独守界石", "level": 4, "hp": 404, "attack": 27, "defense": 16, "resistBp": 450 },
+    { "id": "escort", "name": "雨路护车", "level": 4, "hp": 296, "attack": 18, "defense": 12, "resistBp": 300 },
+    { "id": "breach", "name": "守住缺口", "level": 5, "hp": 416, "attack": 22, "defense": 21, "resistBp": 500 },
+    { "id": "evacuate", "name": "冰线撤离", "level": 5, "hp": 458, "attack": 23, "defense": 22, "resistBp": 600, "regen": 0 },
+    { "id": "trial-2", "name": "逆流试炼", "level": 8, "hp": 694, "attack": 45, "defense": 28, "resistBp": 800 },
+    { "id": "summit", "name": "雷岭余响", "level": 9, "hp": 842, "attack": 49, "defense": 32, "resistBp": 1000 }
+  ],
+  "chapters": [
+    { "id": "QM01", "name": "学堂", "days": [1,1,1,2], "encounter": "training", "at": 3, "seaFloor": 20 },
+    { "id": "QM02", "name": "生计", "days": [4,6,8,10], "encounter": "bamboo", "at": 4, "seaFloor": 30 },
+    { "id": "QM03", "name": "巡山", "days": [13,16,19,21], "encounter": "escort", "at": 2, "seaFloor": 36 },
+    { "id": "QM04", "name": "守寨", "days": [24,28,32,36], "encounter": "breach", "at": 3, "seaFloor": 40 },
+    { "id": "QM05", "name": "撤离", "days": [39,42,45,49], "encounter": "evacuate", "at": 3, "seaFloor": 44 }
+  ],
+  "economy": {
+    "storyCoins": [20,35,35,60], "storyXp": [15,20,25,40], "workCoins": 20, "workXp": 22,
+    "workWeightsBp": [10000,9000,8000,7000,6000], "workCost": 12, "dailyRepair": 5,
+    "foodOffer": 1003, "foodPacks": 2, "materialOffer": 1004, "failureRepair": 3,
+    "taxBp": 200, "dropBp": 2500, "guarantee": 6, "reserveDays": 7,
+    "conversions": [
+      { "from": 30002, "take": 1, "to": 30001, "give": 10 },
+      { "from": 30001, "take": 10, "to": 0, "give": 3 },
+      { "from": 30002, "take": 1, "to": 0, "give": 4 }
+    ]
+  }
+}

@@ -99,7 +99,9 @@ namespace InsectSpace.Tests
                 yield return null; yield return null; yield return null;
                 Assert.IsTrue(root != null && boot.Ready);
                 Assert.IsNull(root.transform.Find("InsectSpace Bootstrap Canvas"));
-                var home = GameObject.Find("InsectSpace MUD Home");
+                GameObject home;
+                while ((home = GameObject.Find("InsectSpace MUD Home")) == null &&
+                       boot.LastError == null && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.IsNotNull(home, "The single MUD home should remain after bootstrap completes.");
                 Assert.IsNotNull(home.GetComponentInChildren<Canvas>(true));
                 Assert.AreEqual(1f, boot.Progress);

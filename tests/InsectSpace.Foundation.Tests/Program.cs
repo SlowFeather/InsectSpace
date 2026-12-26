@@ -19,6 +19,14 @@ if (args.Length > 0 && args[0] == "--workshop-acceptance-host")
 
 var results = new List<object>();
 int failures = 0;
+foreach (var test in GmTests.Cases()) Run(test.Name, test.Run);
+if (args.Contains("--gm-only")) return Finish("gm-tests");
+if (args.Contains("--commands-only"))
+{
+    foreach (var test in MudTests.Cases()) Run(test.Name, test.Run);
+    return Finish("command-tests");
+}
+
 Run("modules.sort-and-reverse-shutdown", () =>
 {
     var log = new List<string>();
@@ -214,13 +222,22 @@ foreach (var test in CultivationTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in GuPathTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in WorkshopTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in MoonlightTests.Cases()) Run(test.Name, test.Run);
+Run("mud.server-tcp-gm-restart-and-settlement", MudServerTests.Journey);
+Run("mud.server-protocol-and-storage-guards", MudServerTests.Guards);
+Run("mud.server-hot-script-reload-and-receipts", MudServerTests.Reload);
 foreach (var test in MudTests.Cases()) Run(test.Name, test.Run);
 
-Directory.CreateDirectory(".artifacts/validation");
-File.WriteAllText(".artifacts/validation/foundation-tests.json",
-    JsonSerializer.Serialize(new { passed = results.Count - failures, failed = failures, results }, new JsonSerializerOptions { WriteIndented = true }));
-Console.WriteLine($"FOUNDATION_TESTS total={results.Count} passed={results.Count - failures} failed={failures}");
-return failures == 0 ? 0 : 1;
+return Finish("foundation-tests");
+
+int Finish(string name)
+{
+    Directory.CreateDirectory(".artifacts/validation");
+    File.WriteAllText($".artifacts/validation/{name}.json",
+        JsonSerializer.Serialize(new { passed = results.Count - failures, failed = failures, results }, new JsonSerializerOptions { WriteIndented = true }));
+    string label = name.Replace('-', '_').ToUpperInvariant();
+    Console.WriteLine($"{label} total={results.Count} passed={results.Count - failures} failed={failures}");
+    return failures == 0 ? 0 : 1;
+}
 
 void Run(string name, Action action)
 {

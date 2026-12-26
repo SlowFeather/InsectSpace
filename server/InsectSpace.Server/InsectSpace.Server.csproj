@@ -6,7 +6,20 @@
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Background'">
+    <OutputType>WinExe</OutputType>
+    <DefineConstants>$(DefineConstants);SERVER_BACKGROUND</DefineConstants>
+    <Description>InsectSpace.Server (LOCAL)</Description>
+  </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="InsectSpace.Foundation.Tests" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Content/Mud*.cs" Link="Mud/%(Filename)%(Extension)" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/NpcRelationships/NpcRelationshipStore.cs" Link="Mud/NpcRelationshipStore.cs" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/MudProgressComponent.cs" Link="Mud/MudProgressComponent.cs" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Presentation/Mud*.cs" Link="Mud/%(Filename)%(Extension)" />
+    <None Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/Content/Data/mud_chapter_01.json" Link="mud_chapter_01.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Battle/Balance/*.cs" Link="Balance/%(Filename)%(Extension)" />
+    <None Include="../../design/luban/Volume01/balance.json" Link="Data/Volume01/balance.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../client/unity/InsectSpaceClient/Assets/InsectSpace/HotUpdate/Modules/Player/GuWorkshop/Protocol/*.cs" Link="GuWorkshop/Protocol/%(Filename)%(Extension)" />
     <Compile Include="../Generated/GuWorkshop/*.cs" Link="GuWorkshop/Generated/%(Filename)%(Extension)" />
     <None Include="../Generated/Data/GuWorkshop/*.bytes" Link="Data/GuWorkshop/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

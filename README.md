@@ -2,14 +2,50 @@
 
 支持团结引擎 1.10.4 微信小游戏和 Unity 6.6 Web 开发的项目框架。此阶段交付的是**能启动、可验证、可分组开发的工程底座**，不是已完成的 MMO 或业务原型。
 
-## 快速启动
+## 终端联机 MUD
+
+Windows 开发环境，.NET 10 SDK。仓库根目录先启动后台服，再分别打开客户端和 GM 终端：
+
+```cmd
+tools\Start-InsectSpaceServer.cmd Background
+tools\Start-InsectSpace.cmd
+tools\Start-InsectSpaceServer.cmd
+```
+
+默认三端连接同一台 `127.0.0.1:17779` 本机单角色开发服。GM 输入 `/s`、`/b` 读取玩家 1 的实时资料。服务端保存剧情、关系、资质、钱包、背包和蛊虫；重启继续，连接失败不会退回离线。不是生产账号或公网服务。
+
+没有母包时先运行一次 `tools\Start-InsectSpace.cmd Build`。现有母包使用 `tools\Start-InsectSpace.cmd Patch` 或游戏内 `:patch` 更新。仓库启动的角色服在重连时重新校验[第一章脚本](client/unity/InsectSpaceClient/Assets/InsectSpace/Content/Data/mud_chapter_01.json)，只改文字可用 `:reload` 试读。热更客户端不会替换服务端代码。见[章节编写约定](design/narrative/MUD-Prototype.md#章节脚本)。
+
+第一章《山雨初晴》由林砚讲述。旁白分段自动播放，出现 `>` 时再选择或回答。播放中按回车提前看下一段，按空格快进到下一处抉择。`帮助 / help` 查看分组指令，`环顾 / look` 重看场景和选项。可以输入编号、中文原文或选项旁的英文词，英文不分大小写。
+
+**开窍**：服务器预定一次止步数、资质和元海，玩家选择路线，水中用 `step` 或 `stride`，花海用 `step` 或 `press`。快进不会代走。完成仪式到近岸才正式开窍。
+
+**快捷指令**：`/b` 背包、`/s` 属性、`/g` 蛊虫、`/w` 元石、`/h` 帮助、`/q` 退出，客户端和 GM 终端通用。支持 `/B` 或 `／b`。客户端另有 `/l` 环顾、`/r` 关系、`/v` 存档状态。输入错误的斜杠指令不会被当作剧情回答。
+
+开窍后状态栏显示资质和空窍容量；背包预览前三件道具，持有蛊虫时另列一行。`属性 / stats` 查看角色，`关系 / relations` 查看信任与约定，`行囊 / bag` 查看全部道具，`元石 / stones` 和 `蛊虫 / gu` 可单独查询。
+
+**离线预览**：`tools\Start-InsectSpace.cmd -Offline` 使用原 `UserData/mud-progress.json`。只有离线预览可用 `/j 4` 跳到暗河、`/j 10` 进入试招或 `new`、`new confirm` 清档。离线档不会上传。
+
+首次发给测试者用 `.artifacts/client-test/InsectSpace-MUD-*.zip`，解压到可写目录后在终端运行 `.\Start-InsectSpace.cmd`。以后只需发送 `Patch` 输出的补丁 ZIP。详见 [分发、回滚与脚本测试](docs/Native-Validation.md#本机-mud-客户端测试)。
+
+## 服务器与 GM 终端
+
+默认 GM 通过当前系统用户的命名管道连接角色服。GM 发放后客户端输入 `/b` 或 `/s` 即可查看。操作号可跨重启防重：
+
+```cmd
+tools\Start-InsectSpaceServer.cmd -Commands "/gi 30001 10 @food-01;/gg 1001 2 @gu-01;/b" -Json
+```
+
+`Status` 查后台 PID；`Serve` 在前台开服并附带 GM。`Offline` 是隔离的内存 GM，`Workshop` 是旧版工作坊。详见 [GM 指令与存档](docs/Server-GM.md)。
+
+## 编辑器快速启动
 
 1. 首次运行 `./tools/Initialize-Client.ps1 -Engine Tuanjie` 创建共享源码链接；用 **Tuanjie 1.10.4 / 2022.3.62t16** 打开 `client/tuanjie/InsectSpaceClient`，或用 **Unity 6.6 / 6000.6.3f1** 打开 `client/unity/InsectSpaceClient`。不要用不同引擎升级同一个目录。
 2. 执行菜单 `InsectSpace > Foundation > Open Bootstrap Scene`。
 3. 点击 Play。Console 应出现 `FOUNDATION_READY modules=8 tables=4`。
 4. 默认本地烟雾配置会显示 **LOCAL MUD** 单主页；角色属性、剧情对话和临时月光试招都在同一页。打开 `InsectSpace > Foundation > Runtime Status` 可查看启动状态、表数量和高/中/低画质切换。
 
-剧情随手动输入推进。点击选项或输入编号、原文，石阶闲谈和课后复盘也可自由回答。`跳过` 只略过旁白，`回顾` 重读最近跳过的段落，`关系` 查看信任、约定和已知信息。LOCAL 编辑器或开发构建可点“测试进度”，或输入 `跳转 7` 比较赴约与失约、`跳转 10` 直接试招。选择预设会重置本次临时进度，详见 [MUD 节点表](design/narrative/MUD-Prototype.md#测试进度)。
+剧情自动推进到选择处。点击选项或输入编号、原文，石阶闲谈和课后复盘也可自由回答。`跳过` 只略过旁白，`回顾` 重读最近跳过的段落，`关系` 查看信任、约定和已知信息。LOCAL 编辑器或开发构建可点“测试进度”，或输入 `跳转 7` 比较赴约与失约、`跳转 10` 直接试招。选择预设会重建并保存当前本机进度，详见 [MUD 节点表](design/narrative/MUD-Prototype.md#测试进度)。
 
 首次成功编译后会自动生成启动场景和必要设置。启动场景是斜向俯视的灰盒，不代表最终美术品质；原 SampleScene 保留，团结使用 `.scene`，Unity 使用 `.unity`。
 

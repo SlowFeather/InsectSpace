@@ -1,5 +1,15 @@
 # 验收记录
 
+## 2026-12-26：Windows MUD 三端联调
+
+- `tools/Test-Foundation.ps1` 工作区 114/114，服务端 20 帧验证通过。本机附加的首卷快速数值检查 54 项通过。新增真实 TCP 和同用户管理管道、重连与服务重启、操作号重试、单写锁、坏档保护、服务端章节重载测试。
+- `tools/tests/Test-InsectSpaceServer.ps1`、`tools/tests/Test-MudTest.ps1 -Installed` 通过。团结 `2022.3.62t16` 隔离项目 PlayMode 45/45、EditMode 62/62。同母包 `Patch` 版本 `native-patch-735f91f640dc4fc7af16d6aa5d734427`，原生校验和终端预检通过；没有重建母包。原离线档哈希未变。
+- 端口 21779 隔离测试：GM 发 8 元石、3 份月兰花瓣和月光蛊，原生客户端走到花海第一步。强制结束该测试进程并重启，三笔相同操作号没有重复入账。从第一步走到第 24 步，开窍后丙等、53%，登记后 63 元石，换客户端仍在桥头。修复 Windows 管道断开清理后，连续 100 条 `/s` 均成功。未开服的 21780 上客户端与 GM 均明确失败。
+- 工作区 `tools/Test-Architecture.ps1` 被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 非便携 GUID 阻断。未改该文件；暂存内容导出到 `.artifacts/validation/mud-index-2fdf9b58/` 后同一检查通过（12 个程序集）。
+- 限本机 Windows 开发终端和固定玩家 1，未验收生产身份、多账号存储、微信或真机。既有开发母包启动入口随分支单独提交，待平台评审。
+
+## 历史验证
+
 日期：2026-09-30。验证环境：Windows、本机 Tuanjie Editor **1.10.4 / 2022.3.62t16**、.NET SDK 10.0.302。
 
 ## 已执行并通过

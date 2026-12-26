@@ -143,14 +143,8 @@ public sealed class LocalMoonlightBattleHost : IDisposable
 
     private static MoonlightBattleRules LoadRules()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "Data", "tbbattlerule.bytes");
-        if (!File.Exists(path)) return MoonlightBattleRules.Default;
         var tables = new Tables(name => new ByteBuf(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Data", name + ".bytes"))));
-        var rule = tables.TbBattleRule.GetOrDefault(1) ?? throw new InvalidOperationException("Missing battle rule 1.");
-        var skill = tables.TbBattleSkill.GetOrDefault("moon-blade") ?? throw new InvalidOperationException("Missing moon-blade skill.");
-        return new MoonlightBattleRules(rule.PlayerMaxHp, rule.MonsterMaxHp, rule.AutoAttackDamage, rule.AutoAttackIntervalFrames,
-            rule.MonsterAttackDamage, rule.MonsterAttackIntervalFrames, rule.MaxResource, rule.ResourceRegenPerFrame,
-            skill.Damage, skill.CooldownFrames, skill.ResourceCost, skill.GuId, skill.Id, skill.Name);
+        return Balance.TrainingRules.From(tables);
     }
 
     private static void Send(INetworkServerSession peer, MoonlightMessage message) => peer.Send(MoonlightPacket.Create(message));

@@ -47,7 +47,10 @@ if ($Action -eq 'MiniGameNative') {
 }
 $manifest | ConvertTo-Json -Depth 20 | Set-Content $manifestFile -Encoding utf8NoBOM
 $log = Join-Path $output "unity-$Action.log"
-$arguments = @('-batchmode','-nographics','-projectPath',"`"$project`"",'-logFile',"`"$log`"")
+$arguments = @('-batchmode')
+if ($Action -eq 'PlayMode' -and $Engine -eq 'Tuanjie') { $arguments += '-force-d3d11' }
+else { $arguments += '-nographics' }
+$arguments += @('-projectPath',"`"$project`"",'-logFile',"`"$log`"")
 switch ($Action) {
     'Prepare' { $arguments += @('-executeMethod','InsectSpace.Editor.FoundationSetup.Prepare','-quit') }
     'Artifacts' { $arguments += @('-executeMethod','InsectSpace.Editor.HotUpdateBuild.ValidateBuildArtifacts','-quit') }
@@ -67,6 +70,7 @@ switch ($Action) {
 }
 $previousOutput = $env:INSECTSPACE_BUILD_OUTPUT_ROOT
 $previousOverlay = $env:INSECTSPACE_NATIVE_OVERLAY
+$previousMudSavePath = $env:INSECTSPACE_MUD_SAVE_PATH
 $motherHash = $null
 if ($Action -eq 'NativePatch') {
     $motherHash = (Get-FileHash -LiteralPath (Join-Path $project 'HybridCLRData/ValidationPlayer/GameAssembly.dll') -Algorithm SHA256).Hash
@@ -80,10 +84,15 @@ try {
         & "$PSScriptRoot/Install-NativeToolchain.ps1"
         $env:INSECTSPACE_NATIVE_OVERLAY = Join-Path $root '.artifacts/toolchains/tuanjie-8.5.0/libil2cpp'
     }
+    if ($Action -eq 'PlayMode') {
+        $env:INSECTSPACE_MUD_SAVE_PATH = Join-Path $root ('.artifacts/validation/mud-playmode-' +
+            [Guid]::NewGuid().ToString('N') + '/progress.json')
+    }
     $process = Start-Process -FilePath $Editor -ArgumentList $arguments -PassThru -WindowStyle Hidden
 } finally {
     $env:INSECTSPACE_BUILD_OUTPUT_ROOT = $previousOutput
     $env:INSECTSPACE_NATIVE_OVERLAY = $previousOverlay
+    $env:INSECTSPACE_MUD_SAVE_PATH = $previousMudSavePath
 }
 if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
     Stop-Process -Id $process.Id -ErrorAction SilentlyContinue

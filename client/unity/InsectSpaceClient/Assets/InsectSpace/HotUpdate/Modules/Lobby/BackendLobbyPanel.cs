@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Text;
 using InsectSpace.Client;
 using InsectSpace.Contracts;
-using InsectSpace.Simulation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -91,6 +90,7 @@ namespace InsectSpace.Gameplay.Modules
                 }
             }
             if (localMud == null) RefreshUi();
+            else if (localMud.TickNarration(Time.unscaledDeltaTime)) RenderLocalTranscript();
         }
 
         private void BuildUi()
@@ -256,7 +256,7 @@ namespace InsectSpace.Gameplay.Modules
             bool local = context.Configuration.localSmokeMode;
             title.text = local ? "LOCAL MUD   /   " + localMud.Location : "INSECT SPACE  /  ONLINE MUD";
             status.text = local
-                ? "本地演示 · 不存档"
+                ? (localMud.AutoSaving ? "本机自动存档" : "本机存档不可用")
                 : context.Configuration.localBackendMode ? "在线开发环境 · 后端权威" : "在线会话 · 后端权威";
 
             phone.gameObject.SetActive(!local);
@@ -287,21 +287,17 @@ namespace InsectSpace.Gameplay.Modules
 
         private string FormatLocalStats()
         {
+            var rules = localMud.PracticeRules;
+            if (rules == null) return localMud.StatusPanel;
             var battle = localMud.Battle;
-            var rules = battle?.Rules ?? MoonlightBattleRules.Default;
             int hp = battle?.PlayerHp ?? rules.PlayerMaxHp;
             int essence = battle?.Resource ?? rules.MaxResource;
-            string rank = localMud.OpenedAperture ? "一转初阶" : "未开窍";
             string gap = portrait ? "\n" : "\n\n";
-            return "青茅山旁支少年  ·  " + rank + "  ·  " + localMud.Keepsake + "\n" +
-                localMud.RelationshipLine + gap +
+            return localMud.StatusPanel + gap +
                 "试招生命 " + hp + "/" + rules.PlayerMaxHp + "    真元 " + essence + "/" + rules.MaxResource +
-                (battle == null ? "" : "    草人 " + battle.MonsterHp) + "\n" +
+                (battle == null ? "" : "    草人 " + battle.MonsterHp + "    帧 " + battle.Frame) + "\n" +
                 "普攻 " + rules.AutoAttackDamage + "    月刃 " + rules.MoonBladeDamage +
-                "    消耗 " + rules.MoonBladeResourceCost + "    冷却 " + (battle?.MoonBladeCooldown ?? 0) + " 帧\n" +
-                "蛊虫  月光蛊（试招）" + (battle == null ? "" : "    帧 " + battle.Frame) + gap +
-                "待确认  资质、元海比例、元石\n未接入  防御、速度、暴击、装备、道痕\n" +
-                "未接入  修炼经验、流派熟练度";
+                "    消耗 " + rules.MoonBladeResourceCost + "    冷却 " + (battle?.MoonBladeCooldown ?? 0) + " 帧";
         }
 
         private string FormatOnlineStats()
@@ -310,7 +306,7 @@ namespace InsectSpace.Gameplay.Modules
             string realm = identity == null ? "未验证" : identity.homeRealmId;
             string route = context.Session.Route == null ? "未进入世界" : context.Session.Route.InstanceId;
             return "角色 ID：" + player + "\n归属区：" + realm + "\n生命：等待角色服务\n真元 / 元海：等待角色服务\n" +
-                "境界 / 资质：等待角色服务\n攻击 / 防御 / 速度 / 暴击：等待角色服务\n装备 / 蛊虫 / 道痕：等待角色服务\n世界实例：" + route;
+                "境界 / 资质：等待角色服务\n元石 / 蛊虫：等待角色服务\n攻击 / 防御 / 速度 / 暴击：等待角色服务\n装备 / 道痕：等待角色服务\n世界实例：" + route;
         }
 
         private void SubmitCommand()
@@ -379,7 +375,7 @@ namespace InsectSpace.Gameplay.Modules
         private void ChooseLocal(int index)
         {
             command.text = "";
-            localMud.Choose(index);
+            localMud.Submit((localMud.FirstNumber + index).ToString());
             RenderLocalTranscript();
         }
 
@@ -397,7 +393,7 @@ namespace InsectSpace.Gameplay.Modules
                 int end = plain.StartsWith("〔", StringComparison.Ordinal) ? plain.IndexOf('〕') : -1;
                 if (end >= 0)
                     lines.Append("<color=#EACA90>").Append(plain, 0, end + 1).Append("</color>").Append(plain.Substring(end + 1));
-                else if (plain.StartsWith("你：", StringComparison.Ordinal))
+                else if (plain.StartsWith("我：", StringComparison.Ordinal))
                     lines.Append("<color=#8BD6BC>").Append(plain).Append("</color>");
                 else lines.Append(plain);
             }

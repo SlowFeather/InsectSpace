@@ -17,6 +17,7 @@ public sealed class InMemoryCultivationStore
     internal sealed class Entry
     {
         public CultivationSnapshot State;
+        public Aptitude Ceremony;
         public readonly Dictionary<string, (CultivationRequest Request, CultivationResult Result)> Operations = new();
     }
     internal readonly Dictionary<(long Player, string Home), Entry> Characters = new();
@@ -42,6 +43,25 @@ public sealed class CultivationService
         }
     }
     public CultivationSnapshot Snapshot(EconomyPrincipal p) { lock (store.Gate) return Character(p).State; }
+    internal Aptitude PrepareCeremony(EconomyPrincipal p, Aptitude plan, CultivationSnapshot restored)
+    {
+        lock (store.Gate)
+        {
+            var entry = Character(p);
+            if (entry.State.Revision != 0 || entry.Ceremony != null)
+                throw new InvalidOperationException("Character already initialized.");
+            if (restored != null)
+            {
+                if (restored.PlayerId != p.PlayerId || restored.HomeRealmId != p.HomeRealmId ||
+                    (restored.Awakened && (restored.Aptitude.Grade != plan?.Grade ||
+                     restored.Aptitude.StopStep != plan.StopStep || restored.Aptitude.SeaPercent != plan.SeaPercent)))
+                    throw new InvalidDataException("Character and ceremony disagree.");
+                entry.State = restored;
+            }
+            return entry.Ceremony = plan ?? Draw();
+        }
+    }
+    private Aptitude Draw() => CultivationRules.DrawAptitude(random.Next(10000), random.Next(10), random.Next(20));
     // battleActive is supplied by the single host thread's authority context, never by the packet.
     public CultivationResponse Handle(EconomyPrincipal p, CultivationRequest request, bool battleActive = false)
     {
@@ -65,7 +85,7 @@ public sealed class CultivationService
         if (command == CultivationCommand.Awaken)
         {
             if (s.Awakened) return CultivationResult.AlreadyAwakened;
-            var aptitude = CultivationRules.DrawAptitude(random.Next(10000), random.Next(10), random.Next(20));
+            var aptitude = entry.Ceremony ?? Draw();
             entry.State = Copy(s, rank: 1, stage: MortalStage.Initial, aptitude: aptitude); return CultivationResult.Ok;
         }
         if (!s.Awakened) return CultivationResult.NotAwakened;

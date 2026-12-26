@@ -1,84 +1,55 @@
 using System;
+using System.Collections.Generic;
+using InsectSpace.Cultivation;
 
 namespace InsectSpace.Gameplay.Modules
 {
+    // Save IDs and gameplay effects are stable across edits to the chapter's prose.
     internal sealed class MudChapter
     {
+        public const string Protagonist = "林砚";
         public const string Hesheng = "npc.hesheng";
         public const string Elder = "npc.registrar";
         public const string Promise = "c01s01.meet-at-bridge";
         public const string Family = "family-errand";
         public const string Met = "met-at-bridge";
+        public const string Sandbar = "found-sandbar", Ledge = "learned-stone-ledge";
         public const string Register = "register-returned";
+        public const string Start = "c01s01.start", Keepsakes = "c01s01.keepsake", Topic = "c01s01.topic";
+        public const string Offer = "c01s01.hesheng", Walk = "c01s01.walk", Cave = "c01s01.cave";
+        public const string Crossing = "c01s01.crossing", Awaken = "c01s01.awaken";
+        public const string Bank = "c01s01.bank", Flow = "c01s01.flow";
+        public const string Sea = "c01s01.sea", Registration = "c01s01.registration";
+        public const string Wait = "c01s01.wait", NoPromise = "c01s01.unbound";
+        public const string Trusted = "c01s02.trusted-route", Solo = "c01s02.solo-route";
+        public const string Training = "c01s02.training", Review = "c01s02.review", Advice = "c01s02.advice";
 
-        internal sealed class Scene
-        {
-            public readonly string Id;
-            public readonly string Name;
-            public readonly string Text;
-            public readonly string[] Options;
-            public readonly Scene SkipTo;
-
-            public Scene(string id, string name, string text, params string[] options)
-            {
-                Id = id;
-                Name = name;
-                Text = text;
-                Options = options;
-            }
-
-            public Scene(string id, string name, string text, Scene skipTo)
-                : this(id, name, text, "继续") { SkipTo = skipTo; }
-        }
-
-        public static readonly Scene Keepsakes = new Scene("c01s01.keepsake", "家中旧物",
-            "长辈把干粮塞进你的行囊。“挑件旧物带上吧，往后住学堂了，也能有个念想。”", "旧木牌", "补过的布袋", "细竹环");
-        public static readonly Scene Start = new Scene("c01s01.start", "雨后清晨",
-            "雨刚停，檐下还滴着水。今天是开窍大典。门外传来长辈的声音：“醒了没？禾生已经在石阶上等你啦。”", Keepsakes);
-        public static readonly Scene Topic = new Scene("c01s01.topic", "石阶闲谈",
-            "禾生一手扶着路边的空酒坛，朝学堂门前的草人扬了扬下巴。“开窍以后，你想先养什么蛊？”",
-            "还没想好", "得看养不养得起", "想保护家里人");
-        public static readonly Scene Offer = new Scene("c01s01.hesheng", "桥头之约",
-            "禾生拽了拽滑下肩的布包。“我得替家里送药，会晚些出来。大典散了，你肯在石桥等我吗？”", "我等你", "不敢保证");
-        public static readonly Scene Walk = new Scene("c01s01.walk", "家主阁",
-            "你们踏着湿石阶赶到家主阁。家老合上名册，转身举灯，领着众人走下地道。", "跟随家老入洞");
-        public static readonly Scene Crossing = new Scene("c01s01.crossing", "地下浅河",
-            "家老念到你的名字。“下一位，过河。踏上花海后，能走就继续走。”", "涉过浅河");
-        public static readonly Scene Hope = new Scene("c01s01.hope", "希望蛊",
-            "禾生低声说：“原来希望蛊真的这么亮。小时候听人说，人在最难的时候，心里也得留这么一点光。”", Crossing);
-        public static readonly Scene Cave = new Scene("c01s01.cave", "月兰花海",
-            "石壁尽头豁然开朗。浅河映着幽蓝的天光，对岸的月兰间升起细小的白点。", Hope);
-        public static readonly Scene Awaken = new Scene("c01s01.awaken", "开窍仪式",
-            "河水渐浅。光点落在肩头，每一步都比上一步更沉。家老在背后喊道：“再往前试试！”", "继续仪式");
-        public static readonly Scene Registration = new Scene("c01s01.registration", "近岸登记",
-            "元气挡住去路，你停下脚步，空窍初开。回到近岸，家老正在找登记册，几页纸被风吹到了你脚边。", "帮忙收齐散页", "先排队登记");
-        public static readonly Scene Wait = new Scene("c01s01.wait", "桥头赴约",
-            "散场了。你记起和禾生的约定。石桥边还空着，远处响起学堂的第一声钟。", "等禾生", "先走一步");
-        public static readonly Scene NoPromise = new Scene("c01s01.unbound", "桥头偶遇",
-            "你走到桥边，看见禾生正从药铺出来。远处响起学堂的第一声钟。", "招呼禾生", "独自赶路");
-        public static readonly Scene Trusted = new Scene("c01s02.trusted-route", "禾生邀约",
-            "禾生跑到你跟前，把空布包往肩上一甩。“你真等我了！我爹送药常走一条近路，穿过晒场就到学堂。一起？”", "一起走近路", "我走大路");
-        public static readonly Scene Shortcut = new Scene("c01s02.shortcut", "晒场近路",
-            "药架下传来破风声。禾生指给你看：“瞧，那人出手前先稳住了腕子。到了木棚，咱们也试试？”", "记下手势", "问他怎么练");
-        public static readonly Scene Solo = new Scene("c01s02.solo-route", "沿街独行",
-            "你独自绕过长街。学堂的第二声钟响了，木棚前还剩一张空蒲团。", "去木棚");
-        public static readonly Scene Training = new Scene("c01s02.training", "学堂木棚",
-            "家老拍了拍草人。“站稳了，先试一招。”", "开始试招");
-        public static readonly Scene Review = new Scene("c01s02.review", "课后复盘",
-            "家老在木棚外收拾名册，朝你点点头。“刚才练下来，哪一步最难？”", "手腕不稳", "真元难控");
-        public static readonly Scene Advice = new Scene("c01s02.advice", "家老指点",
-            "家老认出了你。“早上帮我拾纸的孩子，再留一会儿。我把刚才那一招拆开给你看。”", "请教起手", "请教收势");
-
-        // These presets follow real decisions so they cannot grant unrelated flags or duplicate trust.
-        public static readonly Scene[] Checkpoints = { Start, Topic, Offer, Cave, Awaken, Registration, Wait, Trusted, Solo, Training };
+        internal const int DepartureStones = 20;
+        internal const int RegistrationStones = 35;
         private readonly NpcRelationshipStore relationships;
-        public Scene Current { get; private set; } = Start;
+        private Aptitude planned;
+        private Aptitude Result => planned ?? (planned = DrawLocalAptitude());
+        public bool ServerCeremony { get; private set; }
+        public int FlowerSteps { get; private set; }
+        public int Pressure => 4 * FlowerSteps / Result.StopStep;
+        private Dictionary<string, MudScene> scenes;
+        public bool Ready => scenes != null;
+        public MudScene[] Checkpoints { get; private set; }
+        public string Current { get; private set; } = Start;
+        public MudScene Scene => scenes[Current];
         public string Keepsake { get; private set; } = "未选择";
         public string Answer { get; private set; }
-        public bool OpenedAperture { get; private set; }
+        public bool OpenedAperture => Scene.Stage >= MudStage.Awakened;
+        public Aptitude RevealedAptitude => OpenedAperture ? Result : null;
         public bool Accompanied { get; private set; }
+        private bool Departed => Scene.Stage >= MudStage.Departed;
+        private bool Registered => Scene.Stage >= MudStage.Registered;
+        public int PreviewStones => !Departed ? 0 : DepartureStones + (Registered ? RegistrationStones : 0);
+        public string[] BagItems => !Departed ? Array.Empty<string>() : Registered
+            ? new[] { "小包干粮", "入典名牌", Keepsake, "学堂报到帖" }
+            : new[] { "小包干粮", "入典名牌", Keepsake };
+        public bool HasPracticeGu => Scene.Stage == MudStage.Practice;
         public bool CanLoadPreset => relationships.AllowTestReset;
-        public bool AcceptsReply => Current == Topic || Current == Review;
         public NpcRelationshipSnapshot Companion => relationships.Capture(Hesheng);
         public NpcRelationshipSnapshot Registrar => relationships.Capture(Elder);
 
@@ -87,109 +58,208 @@ namespace InsectSpace.Gameplay.Modules
             relationships = store ?? throw new ArgumentNullException(nameof(store));
         }
 
-        public void LoadPreset(Scene target)
+        public void BindServerCeremony(CultivationSnapshot snapshot)
         {
-            if (Array.IndexOf(Checkpoints, target) < 0) throw new ArgumentException(nameof(target));
-            relationships.ResetForLocalTest();
+            if (planned != null || snapshot == null || !snapshot.Awakened ||
+                snapshot.RulesVersion != CultivationRules.Version || snapshot.Aptitude.Grade > AptitudeGrade.Jia)
+                throw new InvalidOperationException("Missing or incompatible MUD ceremony result.");
+            BindServerPlan(snapshot.Aptitude);
+        }
+
+        public void BindServerPlan(Aptitude aptitude)
+        {
+            if (planned != null || aptitude == null || aptitude.Grade < AptitudeGrade.Ding || aptitude.Grade > AptitudeGrade.Jia)
+                throw new InvalidOperationException("Invalid MUD ceremony plan.");
+            planned = aptitude;
+            ServerCeremony = true;
+        }
+
+        public void Initialize(MudScript script)
+        {
+            if (Ready || script == null) throw new InvalidOperationException("Invalid MUD initialization.");
+            var nodes = script.Validate();
+            Checkpoints = new MudScene[script.Presets.Length];
+            for (int i = 0; i < Checkpoints.Length; i++) Checkpoints[i] = nodes[script.Presets[i]];
+            scenes = nodes;
+        }
+
+        // This is a LOCAL preview. Online cultivation is resolved only by the server.
+        private static Aptitude DrawLocalAptitude()
+        {
+            var rolls = new Random();
+            return CultivationRules.DrawAptitude(rolls.Next(10000), rolls.Next(10), rolls.Next(20));
+        }
+
+        private const string Digits = "零一二三四五六七八九";
+        private static string StepText(int step) => step < 10 ? Digits[step].ToString() :
+            (step < 20 ? "" : Digits[step / 10].ToString()) + "十" +
+            (step % 10 == 0 ? "" : Digits[step % 10].ToString());
+
+        public string Read(MudBeat beat)
+        {
+            string text = beat.ByGrade?.Length == 4 ? beat.ByGrade[(int)Result.Grade - 1] : beat.Text;
+            if (beat.ByPressure?.Length == 4)
+                text = beat.ByPressure[Pressure];
+            if (!text.Contains("{")) return text;
+            int percent = Result.SeaPercent;
+            string sea = Digits[percent / 10] + "成" + (percent % 10 == 0 ? '整' : Digits[percent % 10]);
+            return text.Replace("{steps}", StepText(Result.StopStep)).Replace("{walked}", StepText(FlowerSteps))
+                .Replace("{grade}", CultivationRules.GradeName(Result.Grade)).Replace("{sea}", sea);
+        }
+
+        public MudProgressComponent CaptureProgress(bool interruptedTrial = false) => new MudProgressComponent
+        {
+            sceneId = Current,
+            keepsake = Keepsake,
+            answer = Answer,
+            openedAperture = OpenedAperture,
+            aptitudeGrade = Result.Grade,
+            seaPercent = Result.SeaPercent,
+            stopStep = Result.StopStep,
+            flowerSteps = FlowerSteps,
+            accompanied = Accompanied,
+            interruptedTrial = interruptedTrial,
+            relationships = relationships.Export()
+        };
+
+        public void RestoreProgress(MudProgressComponent progress)
+        {
+            if (progress == null) throw new ArgumentNullException(nameof(progress));
+            progress.Validate();
+            if (!scenes.TryGetValue(progress.sceneId, out var scene) ||
+                progress.openedAperture != (scene.Stage >= MudStage.Awakened) ||
+                (progress.flowerSteps > 0) != (progress.sceneId == Flow))
+                throw new InvalidOperationException("Incompatible MUD scene progress.");
+            var saved = progress.ReadAptitude();
+            if (ServerCeremony && (saved == null || saved.Grade != Result.Grade ||
+                saved.SeaPercent != Result.SeaPercent || saved.StopStep != Result.StopStep))
+                throw new InvalidOperationException("MUD progress belongs to a different server ceremony.");
+            relationships.Import(progress.relationships);
+            Current = progress.sceneId;
+            Keepsake = progress.keepsake;
+            Answer = progress.answer;
+            if (!ServerCeremony) planned = saved;
+            FlowerSteps = progress.flowerSteps;
+            Accompanied = progress.accompanied;
+        }
+
+        public void ResetForLocalJourney()
+        {
+            if (!ServerCeremony) planned = null;
+            ResetStory();
+        }
+
+        private void ResetStory()
+        {
+            relationships.ResetForLocalJourney();
             Current = Start;
             Keepsake = "未选择";
             Answer = null;
-            Accompanied = OpenedAperture = false;
-            while (Current != target)
+            Accompanied = false;
+            FlowerSteps = 0;
+        }
+
+        public void LoadPreset(string target)
+        {
+            if (!CanLoadPreset) throw new InvalidOperationException("Test progress reset is only available in a local development session.");
+            if (!Array.Exists(Checkpoints, scene => scene.Id == target)) throw new ArgumentException(nameof(target));
+            ResetStory();
+            for (int i = 0; Current != target; i++)
             {
-                if (Current == Training) throw new InvalidOperationException("Unreachable preset " + target.Id);
-                Advance(Current == Wait && target == Solo ? 1 : 0);
+                if (Current == Training || i >= scenes.Count) throw new InvalidOperationException("Unreachable preset " + target);
+                if (Scene.Automatic) AdvanceNarration();
+                else
+                {
+                    string command = Current == Bank || Current == Flow ? "press" :
+                        Current == Offer ? "promise" : Current == Registration ? "help elder" :
+                        Current == Wait ? (target == Solo ? "leave" : "wait") : Current == Trusted ? "shortcut" : null;
+                    Advance(command == null ? 0 : Array.FindIndex(Scene.Choices, choice => choice.Command == command));
+                }
             }
         }
 
-        public void SkipNarration()
+        public void AdvanceNarration()
         {
-            while (Current.SkipTo != null) Current = Current.SkipTo;
+            if (!Scene.Automatic) throw new InvalidOperationException("A player decision is required.");
+            Current = Scene.Next;
         }
 
         public void ReturnFromTraining()
         {
             if (Current != Training) throw new InvalidOperationException("No training in progress.");
-            Current = Review;
+            Current = Scene.Choices[0].Next;
         }
 
-        public string Advance(int choice, string reply = null)
+        public MudBeat[] Advance(int index, string reply = null)
         {
-            if (choice < 0 || choice >= Current.Options.Length) throw new ArgumentOutOfRangeException(nameof(choice));
-            bool first = choice == 0;
-            if (Current.SkipTo != null) { Current = Current.SkipTo; return null; }
-            if (Current == Keepsakes)
+            if (index < 0 || index >= Scene.Options.Length || Current == Training || (reply != null && !Scene.FreeReply))
+                throw new ArgumentOutOfRangeException(nameof(index));
+            var choice = Scene.Choices[index];
+            var response = reply == null ? choice.Reply : Scene.FreeResponse;
+            bool primary = ApplyChoice(choice, reply);
+            Current = primary ? choice.Next : choice.Otherwise;
+            return response;
+        }
+
+        // Branches depend on stable commands and recorded facts, never on translated labels.
+        private bool ApplyChoice(MudChoice choice, string reply)
+        {
+            switch (Current)
             {
-                Keepsake = Current.Options[choice];
-                Current = Topic;
-                return "你把" + Keepsake + "收好，推门走向石阶。";
+                case Keepsakes:
+                    Keepsake = choice.Text;
+                    break;
+                case Topic:
+                    Answer = reply ?? choice.Text;
+                    break;
+                case Offer:
+                    relationships.LearnFact("c01s01.errand", Hesheng, Family);
+                    if (choice.Command == "promise") relationships.RecordPromise("c01s01.promise", Hesheng, Promise);
+                    else relationships.ApplyTrustDelta("c01s01.honest", Hesheng, 1);
+                    break;
+                case Cave:
+                    relationships.LearnFact("c01s01.rescue", Hesheng, choice.Command == "catch" ? Sandbar : Ledge);
+                    break;
+                case Crossing:
+                    // Older saves have no rescue event. The sandbar is visible without the boy's advice.
+                    return choice.Command != "ford" || !Companion.Knows(Ledge);
+                case Bank:
+                case Flow:
+                    // A burst ends when the pressure changes. Only a player's stride moves the cursor.
+                    int limit = Result.StopStep;
+                    int midpoint = limit / 2;
+                    FlowerSteps = choice.Command == "step" ? FlowerSteps + 1 :
+                        FlowerSteps < midpoint ? midpoint : limit;
+                    if (FlowerSteps < limit) return false;
+                    FlowerSteps = 0;
+                    return true;
+                case Registration:
+                    if (choice.Command == "help elder")
+                    {
+                        relationships.LearnFact("c01s01.pages", Elder, Register);
+                        relationships.ApplyTrustDelta("c01s01.help", Elder, 1);
+                    }
+                    return Companion.PromiseStatus(Promise) == PromiseState.Pending;
+                case Wait:
+                case NoPromise:
+                    bool promised = Current == Wait;
+                    bool met = choice.Command == "wait" || choice.Command == "greet";
+                    if (promised) relationships.ResolvePromise("c01s01.bridge", Hesheng, Promise, met);
+                    if (met) relationships.LearnFact("c01s01.meeting", Hesheng, Met);
+                    int delta = promised ? (met ? 2 : -1) : (met ? 1 : 0);
+                    relationships.ApplyTrustDelta("c01s01.reunion", Hesheng, delta);
+                    if (!promised || !met) return true;
+                    var npc = Companion;
+                    return npc.Trust >= 2 && npc.PromiseStatus(Promise) == PromiseState.Kept &&
+                        npc.Knows(Family) && npc.Knows(Met);
+                case Trusted:
+                    Accompanied = choice.Command == "shortcut";
+                    break;
+                case Review:
+                    var teacher = Registrar;
+                    return teacher.Trust >= 1 && teacher.Knows(Register);
             }
-            if (Current == Topic)
-            {
-                Answer = reply ?? Current.Options[choice];
-                Current = Offer;
-                return "禾生把你的话又念了一遍。“好，‘" + Answer + "’。等学堂放榜，我再问你一回。”";
-            }
-            if (Current == Offer)
-            {
-                relationships.LearnFact("c01s01.errand", Hesheng, Family);
-                if (first) relationships.RecordPromise("c01s01.promise", Hesheng, Promise);
-                else relationships.ApplyTrustDelta("c01s01.honest", Hesheng, 1);
-                Current = Walk;
-                return first ? "禾生笑了。“那就说定了，石桥见。” 〔桥头之约 · 待履行〕" : "“行，别为难自己。” 〔禾生信任 +1〕";
-            }
-            if (Current == Walk) Current = Cave;
-            else if (Current == Crossing) Current = Awaken;
-            else if (Current == Awaken) { OpenedAperture = true; Current = Registration; }
-            else if (Current == Registration)
-            {
-                if (first)
-                {
-                    relationships.LearnFact("c01s01.pages", Elder, Register);
-                    relationships.ApplyTrustDelta("c01s01.help", Elder, 1);
-                }
-                Current = Companion.PromiseStatus(Promise) == PromiseState.Pending ? Wait : NoPromise;
-                return (first ? "“多亏你，名册齐了。” 〔家老信任 +1〕\n" : "") + "登记完毕。正式资质、元海比例与奖励待服务器确认。";
-            }
-            else if (Current == Wait || Current == NoPromise)
-            {
-                bool promised = Current == Wait;
-                if (promised) relationships.ResolvePromise("c01s01.bridge", Hesheng, Promise, first);
-                if (first) relationships.LearnFact("c01s01.meeting", Hesheng, Met);
-                int delta = promised ? (first ? 2 : -1) : (first ? 1 : 0);
-                relationships.ApplyTrustDelta("c01s01.reunion", Hesheng, delta);
-                var npc = Companion;
-                Current = npc.Trust >= 2 && npc.PromiseStatus(Promise) == PromiseState.Kept &&
-                    npc.Knows(Family) && npc.Knows(Met) ? Trusted : Solo;
-                if (promised) return first ? "你在桥头等到了禾生。〔已履约 · 禾生信任 +2〕" : "你没有等他。〔已失约 · 禾生信任 -1〕";
-                return first ? "禾生冲你挥手。“我得先回趟家，学堂见！” 〔禾生信任 +1〕" : "你们擦肩而过。";
-            }
-            else if (Current == Trusted)
-            {
-                Accompanied = first;
-                Current = first ? Shortcut : Solo;
-            }
-            else if (Current == Shortcut)
-            {
-                Current = Training;
-                return first ? "你们沿着药架比划了一路。" : "禾生伸出掌心。“先托一碗水。腕子不抖，水就不会洒。”";
-            }
-            else if (Current == Solo) Current = Training;
-            else if (Current == Review)
-            {
-                var teacher = Registrar;
-                Current = teacher.Trust >= 1 && teacher.Knows(Register) ? Advice : Training;
-                return Current == Advice ? "家老放下名册，打量了一下你的站姿。" :
-                    "“记住刚才的感觉，下一回只练这一步。”家老转身招呼下一位学员。";
-            }
-            else if (Current == Advice)
-            {
-                Current = Training;
-                return first ? "“别急着发力，先把肩放松。”家老轻轻按下你的肩。" :
-                    "“草人倒了，手也别垂。留一口气，稳住脚跟。”";
-            }
-            else throw new InvalidOperationException("No story transition from " + Current.Id);
-            return null;
+            return true;
         }
     }
 }
