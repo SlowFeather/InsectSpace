@@ -10,20 +10,30 @@ namespace InsectSpace.Client
     public sealed class NativeValidationProbe : MonoBehaviour
     {
         public static bool IsLoopbackRun { get; private set; }
+        public static int LocalMudPort { get; private set; }
 
         internal static void ConfigureRemoteRun(BootConfiguration config)
         {
             string[] args = Environment.GetCommandLineArgs();
+            bool validate = Array.IndexOf(args, "-insectspace-validate") >= 0;
+            int mud = Array.IndexOf(args, "-insectspace-local-test");
             int index = Array.IndexOf(args, "-insectspace-remote");
-            if (index < 0) return;
-            if (Application.platform != RuntimePlatform.WindowsPlayer ||
-                Array.IndexOf(args, "-insectspace-validate") < 0 || index + 1 >= args.Length ||
+            if (index < 0 && mud < 0) return;
+            int port = 0;
+            if (mud >= 0 && (validate || !Application.isBatchMode || config.localBackendMode || config.useWeChatSdk ||
+                config.editorSimulate || config.localSmokeMode || config.resourceMode != ResourceMode.Offline ||
+                mud + 1 >= args.Length || !int.TryParse(args[mud + 1], out port) || port < 1024 || port > 65535))
+                throw new InvalidOperationException("LOCAL MUD requires a separate headless Windows development run.");
+            if (Application.platform != RuntimePlatform.WindowsPlayer || (!validate && mud < 0) ||
+                index < 0 || index + 1 >= args.Length ||
                 !Uri.TryCreate(args[index + 1], UriKind.Absolute, out var uri) ||
-                uri.Scheme != Uri.UriSchemeHttp || uri.Host != "127.0.0.1" || !string.IsNullOrEmpty(uri.UserInfo))
-                throw new InvalidOperationException("Native patch validation requires an explicit loopback HTTP endpoint.");
+                uri.Scheme != Uri.UriSchemeHttp || uri.Host != "127.0.0.1" || !string.IsNullOrEmpty(uri.UserInfo) ||
+                uri.Query.Length != 0 || uri.Fragment.Length != 0)
+                throw new InvalidOperationException("Native test resources require an explicit loopback HTTP endpoint.");
             IsLoopbackRun = true;
+            LocalMudPort = port;
             config.editorSimulate = false;
-            config.localSmokeMode = false;
+            config.localSmokeMode = port != 0;
             config.resourceMode = ResourceMode.Host;
             config.discoverRemoteVersion = true;
             config.remoteRoot = uri.AbsoluteUri;

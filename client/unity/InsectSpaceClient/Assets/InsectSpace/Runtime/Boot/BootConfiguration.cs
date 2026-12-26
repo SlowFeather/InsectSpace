@@ -72,7 +72,11 @@ namespace InsectSpace.Client
             if (webDevelopment)
                 throw new InvalidOperationException("Web development configuration requires the explicit Development Web build.");
 #if !UNITY_EDITOR
+#if DEVELOPMENT_BUILD && ENABLE_IL2CPP && !INSECTSPACE_WEB_DEVELOPMENT
+            if (editorSimulate || (localSmokeMode && NativeValidationProbe.LocalMudPort == 0))
+#else
             if (editorSimulate || localSmokeMode)
+#endif
                 throw new InvalidOperationException("Editor/smoke settings cannot be used in a Player.");
 #endif
 #endif
