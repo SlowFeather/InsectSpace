@@ -29,7 +29,7 @@ internal sealed class MudStore : IDisposable
             throw new InvalidDataException("Empty MUD profile.");
     }
 
-    public void Commit(MudSave state)
+    public void Commit(MudSave state, int? backupSchema = null)
     {
         var data = JsonSerializer.SerializeToUtf8Bytes(state, Json);
         string draft = path + ".tmp";
@@ -39,7 +39,10 @@ internal sealed class MudStore : IDisposable
             file.Write(data);
             file.Flush(flushToDisk: true);
         }
-        File.Move(draft, path, overwrite: true);
+        if (backupSchema.HasValue)
+            File.Replace(draft, path, path + $".v{backupSchema}-{Guid.NewGuid():N}.bak");
+        else
+            File.Move(draft, path, overwrite: true);
     }
 
     public void Dispose() => lease.Dispose();

@@ -6,13 +6,13 @@ namespace InsectSpace.Gameplay.Modules
     internal static class MudCommands
     {
         public const string PlayerHelp =
-            "〔指令一览〕  英文不分大小写，快捷指令也支持全角斜杠 ／\n" +
+            "〔指令一览〕  英文不分大小写，菜单字母可直接输入。\n" +
             "  输入编号、原文或英文选项。标有“自由回答”时也可以直接说话。\n\n" +
             "〔行旅〕\n" +
-            "  /b 背包 bag       /g 蛊虫 gu         /w 元石 stones\n" +
-            "  /s 属性 stats     /r 关系 relations  /v 存档 save\n" +
-            "  /l 环顾 look      /k 跳过 skip       /h 帮助 help 或 ?\n" +
-            "  /n 继续 continue 或 next             回顾 review\n\n" +
+            "   B 背包 bag        G 蛊虫 gu          Z 杀招 moves\n" +
+            "   S 属性 stats      L 环顾 look       W 元石 stones\n" +
+            "  /r 关系 relations /v 存档 save       H 帮助 help 或 ?\n" +
+            "  /k 跳过 skip      /n 继续 next       回顾 review\n\n" +
             "〔试招〕\n" +
             "  /t 试招 train     /a 普攻 attack     /m 月刃 blade\n" +
             "  /d 调息 rest      /f 撤退 retreat\n" +
@@ -28,12 +28,12 @@ namespace InsectSpace.Gameplay.Modules
             "  :热更 :patch   构建并安装补丁（仅仓库）\n" +
             "  :安装 :apply   后接补丁 ZIP 路径，安装并重启\n" +
             "  :重载 :reload  载入已安装的补丁，保留进度\n" +
-            "  /q 退出 quit / exit";
+            "   Q 退出 quit / exit";
 
         private static readonly Dictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["/h"] = "帮助", ["/?"] = "帮助", ["/b"] = "行囊", ["/s"] = "属性",
-            ["/w"] = "元石", ["/g"] = "蛊虫", ["/r"] = "关系", ["/v"] = "存档",
+            ["/w"] = "元石", ["/g"] = "蛊虫", ["/z"] = "杀招", ["/r"] = "关系", ["/v"] = "存档",
             ["/l"] = "环顾", ["/k"] = "跳过", ["/p"] = "进度", ["/x"] = "取消",
             ["/t"] = "train", ["/a"] = "普攻", ["/m"] = "月刃", ["/d"] = "调息",
             ["/f"] = "撤退", ["/q"] = "退出",
@@ -44,6 +44,7 @@ namespace InsectSpace.Gameplay.Modules
             ["relations"] = "关系", ["relationships"] = "关系", ["好感"] = "关系",
             ["bag"] = "行囊", ["inventory"] = "行囊", ["背包"] = "行囊",
             ["stones"] = "元石", ["yuanshi"] = "元石", ["wallet"] = "元石", ["gu"] = "蛊虫", ["蛊"] = "蛊虫",
+            ["moves"] = "杀招",
             ["save"] = "存档", ["new"] = "新旅程",
             ["progress"] = "进度", ["presets"] = "进度", ["测试进度"] = "进度",
             ["prev"] = "上一页", ["previous"] = "上一页", ["cancel"] = "取消", ["返回"] = "取消",
@@ -63,6 +64,7 @@ namespace InsectSpace.Gameplay.Modules
         public static string Resolve(string input, bool menu)
         {
             if (input.StartsWith("／", StringComparison.Ordinal)) input = "/" + input.Substring(1);
+            if (input.Length == 1 && "hbsgzwlqHBSGZWLQ".IndexOf(input[0]) >= 0) input = "/" + input;
             if (Aliases.TryGetValue(input, out string command)) return command;
             if (input.Equals("next", StringComparison.OrdinalIgnoreCase) || input.Equals("/n", StringComparison.OrdinalIgnoreCase))
                 return menu ? "下一页" : "继续";

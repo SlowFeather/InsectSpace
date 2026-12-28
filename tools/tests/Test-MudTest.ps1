@@ -22,7 +22,7 @@ if ($Installed) {
     # No new distribution. Keep the user's save, logs and patch history outside this run.
     [void][IO.Directory]::CreateDirectory("$client/Patches")
     Copy-Item -LiteralPath "$folder/Player" -Destination "$client/Player" -Recurse
-    Copy-Item -LiteralPath "$folder/local-test-package.json","$folder/Start-InsectSpace.ps1","$folder/Start-InsectSpace.cmd" -Destination $client
+    Copy-Item -LiteralPath "$folder/local-test-package.json","$folder/Start-InsectSpace.ps1","$folder/Start-InsectSpace.cmd","$folder/MudConsole.cs" -Destination $client
 } else { Expand-Archive -LiteralPath $FullZip -DestinationPath $client }
 $tool = "$client/Start-InsectSpace.ps1"
 if ($activePatch) { & $tool Apply $activePatch }

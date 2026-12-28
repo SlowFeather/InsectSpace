@@ -52,7 +52,7 @@ function Copy-MudPlayer([string]$Folder) {
                 Set-Content -LiteralPath $target -Encoding utf8NoBOM
         } else { [IO.File]::Copy($file.FullName, $target) }
     }
-    Copy-Item -LiteralPath "$repository/tools/Start-InsectSpace.cmd","$repository/tools/Start-InsectSpace.ps1" -Destination $Folder
+    Copy-Item -LiteralPath $launcherFiles -Destination $Folder
     @{ kind = 'LOCAL MUD WindowsPlayer/1'; releaseApproved = $false } | ConvertTo-Json |
         Set-Content -LiteralPath "$Folder/local-test-package.json" -Encoding utf8NoBOM
 }

@@ -102,6 +102,7 @@ namespace InsectSpace.Gameplay.Modules
     {
         private readonly MudPrototypeSession session;
         private long displayed;
+        private string lastStatus;
         private string lastPanel;
         private string lastLocation;
 
@@ -131,13 +132,23 @@ namespace InsectSpace.Gameplay.Modules
                 text.AppendLine(lines[i]);
             }
             displayed = session.LinesWritten;
+            string status = session.SelectingProgress ? null : session.StatusPanel;
             if (session.CanSkip)
             {
+                // MORE has no choices. Send the initial status and subsequent changes
+                // after settlement, without inserting them into the story transcript.
+                if (status != lastStatus)
+                {
+                    if (text.Length > 0) text.AppendLine();
+                    text.Append(status);
+                    lastStatus = status;
+                }
                 lastLocation = null;
                 return text.ToString().TrimEnd();
             }
+            lastStatus = status;
             bool first = lastPanel == null;
-            string panel = ActionPanel();
+            string panel = ActionPanel(status);
             // Leave the previous choices in scrollback for read-only commands such as stats and help.
             if (refresh || added == 0 || lastLocation != session.Location || lastPanel != panel)
             {
@@ -146,11 +157,11 @@ namespace InsectSpace.Gameplay.Modules
                 lastLocation = session.Location;
                 lastPanel = panel;
             }
-            if (first) text.AppendLine("\n帮助 /h    背包 /b    属性 /s    蛊虫 /g    元石 /w    环顾 /l    退出 /q");
+            if (first) text.AppendLine("\n帮助 H    背包 B    属性 S    蛊虫 G    杀招 Z    环顾 L    退出 Q");
             return text.ToString().TrimEnd();
         }
 
-        private string ActionPanel()
+        private string ActionPanel(string status)
         {
             var text = new StringBuilder();
             if (session.SelectingProgress)
@@ -161,7 +172,7 @@ namespace InsectSpace.Gameplay.Modules
             }
             else
             {
-                text.AppendLine(session.StatusPanel);
+                text.AppendLine(status);
                 if (session.InBattle)
                 {
                     var state = session.Battle;

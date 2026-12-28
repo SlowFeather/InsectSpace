@@ -8,6 +8,7 @@ namespace InsectSpace.Gameplay.Modules
     internal sealed class MudChapter
     {
         public const string Protagonist = "林砚";
+        public string PlayerName { get; }
         public const string Hesheng = "npc.hesheng";
         public const string Elder = "npc.registrar";
         public const string Promise = "c01s01.meet-at-bridge";
@@ -45,17 +46,32 @@ namespace InsectSpace.Gameplay.Modules
         private bool Departed => Scene.Stage >= MudStage.Departed;
         private bool Registered => Scene.Stage >= MudStage.Registered;
         public int PreviewStones => !Departed ? 0 : DepartureStones + (Registered ? RegistrationStones : 0);
-        public string[] BagItems => !Departed ? Array.Empty<string>() : Registered
-            ? new[] { "小包干粮", "入典名牌", Keepsake, "学堂报到帖" }
-            : new[] { "小包干粮", "入典名牌", Keepsake };
+        public string[] BagItems => BagItemsSince(MudStage.Home);
+
+        public string[] BagItemsSince(MudStage previous)
+        {
+            if (previous >= Scene.Stage) return Array.Empty<string>();
+            var items = new List<string>(4);
+            if (previous < MudStage.Departed && Departed)
+            {
+                items.Add("小包干粮");
+                items.Add("入典名牌");
+                items.Add(Keepsake);
+            }
+            if (previous < MudStage.Registered && Registered) items.Add("学堂报到帖");
+            return items.ToArray();
+        }
+
         public bool HasPracticeGu => Scene.Stage == MudStage.Practice;
         public bool CanLoadPreset => relationships.AllowTestReset;
         public NpcRelationshipSnapshot Companion => relationships.Capture(Hesheng);
         public NpcRelationshipSnapshot Registrar => relationships.Capture(Elder);
 
-        public MudChapter(NpcRelationshipStore store)
+        public MudChapter(NpcRelationshipStore store, string playerName = Protagonist)
         {
             relationships = store ?? throw new ArgumentNullException(nameof(store));
+            if (playerName == null || playerName.Length != 2) throw new ArgumentException(nameof(playerName));
+            PlayerName = playerName;
         }
 
         public void BindServerCeremony(CultivationSnapshot snapshot)
@@ -100,6 +116,9 @@ namespace InsectSpace.Gameplay.Modules
             string text = beat.ByGrade?.Length == 4 ? beat.ByGrade[(int)Result.Grade - 1] : beat.Text;
             if (beat.ByPressure?.Length == 4)
                 text = beat.ByPressure[Pressure];
+            if (!text.Contains("{")) return text;
+            text = text.Replace("{name}", PlayerName).Replace("{first}", PlayerName[0].ToString())
+                .Replace("{last}", PlayerName[1].ToString());
             if (!text.Contains("{")) return text;
             int percent = Result.SeaPercent;
             string sea = Digits[percent / 10] + "成" + (percent % 10 == 0 ? '整' : Digits[percent % 10]);

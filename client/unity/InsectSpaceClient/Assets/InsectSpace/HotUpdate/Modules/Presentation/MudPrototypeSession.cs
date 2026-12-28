@@ -9,14 +9,15 @@ namespace InsectSpace.Gameplay.Modules
     {
         string RankLabel { get; }
         long Stones { get; }
-        long ImmortalStones { get; }
         string[] Items { get; }
         string[] Gu { get; }
+        bool OwnsGu(int definitionId);
     }
 
     internal sealed class MudPrototypeSession : IDisposable
     {
         public const int PageSize = 5;
+        private const string Obtained = "【系统提示】获得 ";
         private readonly List<string> transcript = new List<string>();
         private readonly MudChapter chapter;
         private readonly Action beginEncounter;
@@ -81,7 +82,7 @@ namespace InsectSpace.Gameplay.Modules
         public long LinesWritten { get; private set; }
         public MoonlightBattleSnapshot Battle => battle?.Capture();
         public bool InBattle => battle != null && battle.Phase == MoonlightBattlePhase.Active;
-        public bool CanSelectProgress => chapter.CanLoadPreset;
+        public bool CanSelectProgress => character == null && chapter.CanLoadPreset;
         public bool SelectingProgress => menuOffset >= 0;
         public bool CanSkip => !SelectingProgress && battle == null && (pending.Count > 0 || chapter.Scene.Automatic);
         public int DelayMilliseconds { get; private set; }
@@ -121,11 +122,11 @@ namespace InsectSpace.Gameplay.Modules
             return "背包  " + string.Join("、", items, 0, Math.Min(limit, items.Length)) +
                 (items.Length > limit ? " 等 " + items.Length + " 件" : "");
         }
-        public bool AutoSaving => progressRepository != null && !storageBlocked && lastSaveError == null;
+        public bool AutoSaving => character != null || (progressRepository != null && !storageBlocked && lastSaveError == null);
         public string SaveStatus => character != null ? "服务端自动存档。" :
             storageBlocked ? "本机存档无法读取或版本不兼容，原文件保留；确认新旅程后才能替换。" :
             lastSaveError ?? (progressRepository == null ? "本次会话未启用存档。" : "本机自动存档正常。");
-        public string Protagonist => MudChapter.Protagonist;
+        public string Protagonist => chapter.PlayerName;
 
         private string PromiseLabel
         {
@@ -188,7 +189,7 @@ namespace InsectSpace.Gameplay.Modules
             { Add("一次只能说一句，最多 64 个字。"); return; }
             // A mistyped shortcut must not become a permanent story reply.
             if (value.StartsWith("/", StringComparison.Ordinal))
-            { Add("未识别这条快捷指令。输入 /h 查看指令。"); return; }
+            { Add("未识别这条快捷指令。输入 H 查看指令。"); return; }
             if (value == "帮助")
             {
                 string help = character == null ? MudCommands.Help : MudCommands.PlayerHelp;
@@ -220,6 +221,7 @@ namespace InsectSpace.Gameplay.Modules
             }
             if (value == "属性") { ShowStats(); return; }
             if (value == "行囊" || value == "元石" || value == "蛊虫") { ShowSupplies(value); return; }
+            if (value == "杀招") { ShowKillerMoves(); return; }
             if (value == "关系") { ShowRelationships(); return; }
             if (value == "进度" || value.StartsWith("跳转", StringComparison.Ordinal))
             {
@@ -341,6 +343,7 @@ namespace InsectSpace.Gameplay.Modules
 
         private void AdvanceStory(int index, string reply = null)
         {
+            var previousStage = chapter.Scene.Stage;
             bool moving = chapter.Current == MudChapter.Flow;
             int pressure = moving ? chapter.Pressure : -1;
             if (!moving) Add("我：" + (reply ?? chapter.Scene.Options[index]));
@@ -351,8 +354,10 @@ namespace InsectSpace.Gameplay.Modules
                     if (beat.ByPressure?.Length != 4 || pressure != chapter.Pressure) Add(chapter.Read(beat));
                 return;
             }
-            ShowScene(response);
+            ShowScene(response, chapter.BagItemsSince(previousStage));
         }
+
+        internal void NotifyItem(string name, int quantity) => Add(Obtained + name + " x " + quantity);
 
         private string Heading => "〔" + chapter.Scene.Name + "〕";
         private string SceneText => Heading + "\n" + string.Join("\n", Array.ConvertAll(chapter.Scene.Lines, chapter.Read));
@@ -362,11 +367,18 @@ namespace InsectSpace.Gameplay.Modules
             foreach (var beat in chapter.Scene.Lines) pending.Enqueue(beat);
         }
 
-        private void ShowScene(MudBeat[] response = null)
+        private void ShowScene(MudBeat[] response = null, string[] acquired = null)
         {
             pending.Clear();
             if (response != null)
                 foreach (var beat in response) pending.Enqueue(beat);
+            // Play once after the choice reply, outside the scene text used by look and resume.
+            if (acquired?.Length > 0)
+                pending.Enqueue(new MudBeat
+                {
+                    Text = Obtained + string.Join("、", Array.ConvertAll(acquired, name => name + " x 1")),
+                    DelayMs = 1500
+                });
             QueueScene();
             PlayNextBeat();
         }
@@ -416,20 +428,35 @@ namespace InsectSpace.Gameplay.Modules
         private void ShowStats()
         {
             var rules = battle?.Rules ?? training;
-            Add("〔角色 · " + Protagonist + "〕\n" + StatusPanel + (chapter.HasPracticeGu ? "\n" +
+            Add("〔角色 · " + Protagonist + (character == null ? "〕\n" : " · 服务端〕\n") +
+                StatusPanel + (chapter.HasPracticeGu ? "\n" +
                 "试招  生命 " + (battle?.PlayerHp ?? rules.PlayerMaxHp) + "/" + rules.PlayerMaxHp +
                 "  ·  真元 " + (battle?.Resource ?? rules.MaxResource) + "/" + rules.MaxResource + "\n" +
                 "招式  普攻 " + rules.AutoAttackDamage + "  ·  " + rules.SkillName + " " + rules.MoonBladeDamage +
                 "  ·  消耗 " + rules.MoonBladeResourceCost + " 真元" + (InBattle ? "  ·  " + BladeStatus : "") : ""));
         }
 
+        private void ShowKillerMoves()
+        {
+            const int smallLightGuId = 1002;
+            bool moonlight = character?.OwnsGu(training.MoonlightGuId) == true;
+            bool smallLight = character?.OwnsGu(smallLightGuId) == true;
+            string text = (character == null ? "〔杀招 · 本机预览〕" : "〔杀招 · 服务端〕") + "\n尚未习得杀招。";
+            // A borrowed practice Gu can cast the single-Gu skill, not the combined move.
+            if (moonlight || smallLight || chapter.HasPracticeGu)
+            {
+                string main = moonlight ? "持有" : chapter.HasPracticeGu ? "借用" : "缺少";
+                text += "\n月刃杀招 · 配蛊  月光蛊（" + main + "）  小光蛊（" + (smallLight ? "持有" : "缺少") + "）";
+            }
+            Add(text);
+        }
+
         private void ShowSupplies(string section)
         {
             string text = "〔" + section + (character == null ? " · 本机预览〕" : " · 服务端〕");
             if (section == "行囊") text += "\n" + FormatBag(int.MaxValue);
-            if (section != "蛊虫")
-                text += "\n元石  " + Stones + " 枚" + (character == null ? "  ·  教学进度，不计入正式钱包" :
-                    "  ·  仙元石 " + character.ImmortalStones + " 枚（模拟）");
+            if (section != "蛊虫") text += "\n元石  " + Stones + " 枚" +
+                (character == null ? "  ·  教学进度，不计入正式钱包" : "");
             if (section == "蛊虫" || (section == "行囊" && GuLabel != "暂无"))
             {
                 text += "\n蛊虫  " + GuLabel;
@@ -458,7 +485,7 @@ namespace InsectSpace.Gameplay.Modules
                 (npc.Knows(MudChapter.Ledge) ? "、扶少年时获知青石边的落脚处" : "") +
                 (npc.Knows(MudChapter.Met) ? "、桥头碰面" : ""));
             Add("登记家老  信任 " + chapter.Registrar.Trust + "\n已知信息：" +
-                (chapter.Registrar.Knows(MudChapter.Register) ? "林砚帮忙找齐了名册散页" : "暂无"));
+                (chapter.Registrar.Knows(MudChapter.Register) ? Protagonist + "帮忙找齐了名册散页" : "暂无"));
         }
 
         private void Jump(string key)
@@ -489,7 +516,7 @@ namespace InsectSpace.Gameplay.Modules
             battle = new MoonlightBattleState(1, training);
             nextSequence = 0;
             Add((chapter.Accompanied ? "禾生在旁边替我数招。" : "我独自在草人前站稳。") +
-                "〔LOCAL 试招 · 无奖励〕");
+                (character == null ? "〔LOCAL 试招 · 无奖励〕" : "〔服务端试招 · 无奖励〕"));
         }
 
         private void Act(int index)
@@ -505,7 +532,7 @@ namespace InsectSpace.Gameplay.Modules
                     ? new[] { new MoonlightBattleCommand(1, nextSequence++, kind.Value) }
                     : Array.Empty<MoonlightBattleCommand>();
                 if (!battle.Step(battle.Frame + 1, commands))
-                    throw new InvalidOperationException("本地月光试招帧推进失败。");
+                    throw new InvalidOperationException("月光试招帧推进失败。");
             }
             var after = Battle;
             if (index != 2)

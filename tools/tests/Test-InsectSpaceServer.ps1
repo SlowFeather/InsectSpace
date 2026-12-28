@@ -1,4 +1,4 @@
-# PowerShell 7, Windows. Exercise only the offline server in fresh processes.
+# PowerShell 7, Windows. CliOnly stays offline; full validation uses an isolated loopback port.
 param([switch]$CliOnly)
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path $PSScriptRoot -Parent
@@ -19,13 +19,14 @@ if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 4 -or $rows[2].data.yuanShi -ne 117 
     $rows[2].data.gu[0].definitionId -ne 1002) { throw 'PowerShell pipeline lost the GM state.' }
 
 # Do not close stdin between requests: automation must receive a reply before sending the next command.
-$start = [Diagnostics.ProcessStartInfo]::new('cmd.exe', '/d /c Start-InsectSpaceServer.cmd Offline -NoBuild -Json')
-$start.WorkingDirectory = $tools
-$start.UseShellExecute = $false
-$start.CreateNoWindow = $true
-$start.RedirectStandardInput = $true
-$start.RedirectStandardOutput = $true
-$child = [Diagnostics.Process]::Start($start)
+$terminal = [Diagnostics.ProcessStartInfo]::new('cmd.exe', '/d /c Start-InsectSpaceServer.cmd Offline -NoBuild -Json')
+$terminal.WorkingDirectory = $tools
+$terminal.UseShellExecute = $false
+$terminal.CreateNoWindow = $true
+$terminal.RedirectStandardInput = $true
+$terminal.RedirectStandardOutput = $true
+$terminal.StandardOutputEncoding = [Text.Encoding]::UTF8
+$child = [Diagnostics.Process]::Start($terminal)
 try {
     foreach ($command in '/gi 30002 4','give gu 1001','/B','/q') {
         $child.StandardInput.WriteLine($command)
@@ -46,8 +47,15 @@ try {
 Write-Host 'LOCAL_GM_CLI_PASSED: CMD, PowerShell, JSONL, batch, stdin and exit codes.'
 
 if ($CliOnly) { return }
-& $tool BuildBackground
-$folder = Join-Path (Split-Path $tools -Parent) '.artifacts/mud-server/17779'
+$listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+try {
+    $listener.Start()
+    $port = $listener.LocalEndpoint.Port
+    $folder = Join-Path (Split-Path $tools -Parent) ".artifacts/mud-server/$port"
+    $profileDir = Join-Path $env:LOCALAPPDATA "InsectSpace/LocalMud/$port"
+    if ((Test-Path $folder) -or (Test-Path $profileDir)) { throw "Port $port has existing data. Retry the test." }
+    & $tool BuildBackground -ServerPort $port
+} finally { $listener.Stop() }
 $exe = Join-Path $folder 'InsectSpace.Server.exe'
 $log = Join-Path $folder 'validation.log'
 # Check the executable itself, not just the test harness's CreateNoWindow setting.
@@ -81,3 +89,52 @@ $lock = [IO.File]::Open($log, 'Open', 'Write', 'Read')
 try { $null = Invoke-BackgroundValidation 2 } finally { $lock.Dispose() }
 if ((Get-Content -Raw -LiteralPath $log) -cne $report) { throw 'A duplicate launch overwrote the log.' }
 Write-Host 'BACKGROUND_SERVER_PASSED: Windows GUI executable, offline startup, PID, log and duplicate protection.'
+
+$cmd = Join-Path $tools 'Start-InsectSpaceServer.cmd'
+$reply = & $cmd -NoBuild -ServerPort $port -Commands /s -Json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 1 -or $reply.code -ne 'ServerUnavailable' -or (Test-Path $profileDir)) {
+    throw 'Scripted GM must not start a missing host.'
+}
+function Invoke-DefaultGM {
+    $terminal.Arguments = "/d /c Start-InsectSpaceServer.cmd -NoBuild -ServerPort $port"
+    $child = [Diagnostics.Process]::Start($terminal)
+    try {
+        $output = $child.StandardOutput.ReadToEndAsync()
+        $child.StandardInput.WriteLine('/s')
+        $child.StandardInput.WriteLine('/q')
+        $child.StandardInput.Close()
+        if (!$child.WaitForExit(20000) -or !$output.Wait(3000)) { throw 'GM or its output pipe stayed open after /q.' }
+        if ($child.ExitCode -ne 0 -or $output.Result -notmatch '服务端持久存档') {
+            throw "Default GM failed: $($output.Result)"
+        }
+        return $output.Result
+    } finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
+}
+
+try {
+    $null = Invoke-DefaultGM
+    $server = Get-Process -Name InsectSpace.Server | Where-Object Path -eq $exe
+    if (!$server) { throw 'Default CMD did not leave its background host running.' }
+    $second = Invoke-DefaultGM
+    if ($server.HasExited -or $second -match '正在启动') { throw "Default CMD failed to reuse the host: $second" }
+    $reply = & $cmd GM -NoBuild -ServerPort $port -Commands /s -Json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or !$reply.ok -or $reply.mode -ne 'local-server' -or $reply.data.playerId -ne 1) {
+        throw 'GM did not stay connected to the persistent player service after terminal exit.'
+    }
+} finally {
+    # Only this run's newly built executable and its previously absent test profile.
+    Get-Process -Name InsectSpace.Server -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | ForEach-Object {
+        $_.Kill()
+        $_.WaitForExit()
+        $_.Dispose()
+    }
+    if (Test-Path -LiteralPath $profileDir) {
+        [IO.File]::Delete((Join-Path $profileDir 'player-1.isp'))
+        [IO.File]::Delete((Join-Path $profileDir 'player-1.isp.lock'))
+        [IO.Directory]::Delete($profileDir)
+    }
+}
+Write-Host "SERVER_LAUNCHER_PASSED: port $port, no batch autostart, cold start, reuse, GM exit and reconnect."

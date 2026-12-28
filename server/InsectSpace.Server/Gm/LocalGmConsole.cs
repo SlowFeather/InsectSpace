@@ -34,6 +34,8 @@ public sealed class LocalGmConsole
 
     private sealed record Definition(string Kind, int Id, string Name, int Rank = 0);
     internal sealed record Grant(string Kind, int Id, int Quantity);
+    internal sealed record GrantDetails(long PlayerId, string Kind, int DefinitionId, string Name,
+        int Quantity, long Total, long[] InstanceIds, string Key);
     internal sealed record GrantReceipt(Grant Grant, GmReply Reply);
     internal Dictionary<string, GrantReceipt> Receipts { get; } = new(StringComparer.Ordinal);
     internal MudPlayer Story { get; init; }
@@ -89,6 +91,9 @@ public sealed class LocalGmConsole
         };
     }
 
+    private string WalletLabel(WorkshopSnapshot state) =>
+        $"元石 {state.Wallet.YuanShi}" + (Story == null ? $"    仙元石 {state.Wallet.XianYuanShi}（模拟）" : "");
+
     private GmReply Status()
     {
         var state = Snapshot();
@@ -99,14 +104,17 @@ public sealed class LocalGmConsole
         string position = growth.Awakened ? $"  止步 {growth.Aptitude.StopStep}" :
             Story?.Chapter.Current == MudChapter.Flow ? $"  花海已走 {Story.Chapter.FlowerSteps} 步" : "";
         bool battleActive = state.BattleActive || Story?.InTrial == true;
+        string connection = Story == null ? "" : Story.ClientConnected ? "  ·  客户端在线" : "  ·  客户端离线";
         return new(true, "Status",
-            $"〔玩家 {state.PlayerId} · {rank}〕  {(battleActive ? "战斗中" : "空闲")}\n" +
-            $"元石 {state.Wallet.YuanShi}    仙元石 {state.Wallet.XianYuanShi}（模拟）    " +
+            $"〔玩家 {state.PlayerId} · {rank}〕  {(battleActive ? "战斗中" : "空闲")}{connection}\n" +
+            $"{WalletLabel(state)}    " +
             $"道具 {materialTypes} 种    蛊虫 {state.Inventory.Count}/{WorkshopSnapshot.MaxInstances}" +
-            (Story == null ? "" : $"\n{MudChapter.Protagonist} · {Story.Chapter.Scene.Name}  {Story.Chapter.Current}{position}"),
+            (Story == null ? "" : $"\n{Story.Identity.Name}  UID：{Story.Identity.Uid} · {Story.Chapter.Scene.Name}  {Story.Chapter.Current}{position}"),
             new { state.PlayerId, state.HomeRealmId, state.Rank, growth.Aptitude.SeaPercent, battleActive,
+                displayName = Story?.Identity.Name, uid = Story?.Identity.Uid,
                 grade = CultivationRules.GradeName(growth.Aptitude.Grade), growth.Aptitude.StopStep,
-                growth.Awakened, sceneId = Story?.Chapter.Current, flowerSteps = Story?.Chapter.FlowerSteps,
+                growth.Awakened, clientConnected = Story?.ClientConnected,
+                sceneId = Story?.Chapter.Current, flowerSteps = Story?.Chapter.FlowerSteps,
                 relationships = Story?.Chapter.CaptureProgress().relationships.Select(n => new
                 {
                     n.npcId, n.trust, n.knownFacts, promises = n.promises.Select(p => new { p.promiseId, p.state })
@@ -135,7 +143,7 @@ public sealed class LocalGmConsole
             instanceId = x.Id, x.DefinitionId, Workshop.Catalog.Gu.Get(x.DefinitionId).Name, x.Refined,
             fedSeconds = Math.Max(0, x.FedUntil - state.ServerSeconds), equipped = state.Loadout.Contains(x.Id)
         }).ToArray();
-        var lines = new List<string> { $"〔背包 · 玩家 {state.PlayerId}〕  元石 {state.Wallet.YuanShi}" };
+        var lines = new List<string> { $"〔背包 · 玩家 {state.PlayerId}〕  {WalletLabel(state)}" };
         if (showItems)
         {
             lines.Add(items.Length + storyItems.Length == 0 ? "道具  暂无" : "道具");
@@ -149,7 +157,10 @@ public sealed class LocalGmConsole
                 (x.fedSeconds == 0 ? "休眠" : $"饱食 {x.fedSeconds} 秒") + (x.equipped ? "  ·  已装备" : "")));
         }
         if (showGu && Story?.Chapter.HasPracticeGu == true) lines.Add("  试招借用：月光蛊（不计入持有）");
-        return new(true, "Bag", string.Join("\n", lines), new { state.PlayerId, state.Revision, state.Wallet.YuanShi, storyItems, items, gu });
+        return new(true, "Bag", string.Join("\n", lines), new
+        {
+            state.PlayerId, state.Revision, state.Wallet.YuanShi, state.Wallet.XianYuanShi, storyItems, items, gu
+        });
     }
 
     private GmReply Give(string[] args)
@@ -213,7 +224,7 @@ public sealed class LocalGmConsole
         };
         string ids = instanceIds.Length == 0 ? "" : "  ·  实例 #" + string.Join(", #", instanceIds);
         var reply = new GmReply(true, "Granted", $"玩家 {state.PlayerId}  ·  {entry.Name} +{count}  ·  共 {total}{ids}",
-            new { state.PlayerId, entry.Kind, definitionId = entry.Id, entry.Name, quantity = count, total, instanceIds, key });
+            new GrantDetails(state.PlayerId, entry.Kind, entry.Id, entry.Name, count, total, instanceIds, key));
         if (key != null) Receipts.Add(key, new(grant, reply));
         return reply;
     }

@@ -223,6 +223,7 @@ foreach (var test in GuPathTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in WorkshopTests.Cases()) Run(test.Name, test.Run);
 foreach (var test in MoonlightTests.Cases()) Run(test.Name, test.Run);
 Run("mud.server-tcp-gm-restart-and-settlement", MudServerTests.Journey);
+Run("mud.server-legacy-wallet-migration-and-disconnect", MudServerTests.LegacyWallet);
 Run("mud.server-protocol-and-storage-guards", MudServerTests.Guards);
 Run("mud.server-hot-script-reload-and-receipts", MudServerTests.Reload);
 foreach (var test in MudTests.Cases()) Run(test.Name, test.Run);

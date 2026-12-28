@@ -24,6 +24,7 @@ $artifacts = Join-Path $repository '.artifacts/client-test'
 $bundled = Test-Path -LiteralPath "$PSScriptRoot/local-test-package.json" -PathType Leaf
 $versionPattern = '\Anative-patch-[a-f0-9]{32}\z'
 $utf8 = [Text.UTF8Encoding]::new($false)
+$launcherFiles = @("$PSScriptRoot/Start-InsectSpace.cmd","$PSScriptRoot/Start-InsectSpace.ps1","$PSScriptRoot/MudConsole.cs")
 
 function Set-Pointer([string]$Path, [string]$Version) {
     if ($Version -cnotmatch $versionPattern) { throw 'Invalid local version.' }
@@ -113,7 +114,7 @@ function Install-MudPatch([string]$Folder, [string]$Source) {
         Set-Pointer "$Folder/current" $version
         if (!$bundled -and $Folder -ne $PSScriptRoot) {
             # The launcher is trusted repository code, never executable content from a patch ZIP.
-            Copy-Item -LiteralPath "$PSScriptRoot/Start-InsectSpace.cmd","$PSScriptRoot/Start-InsectSpace.ps1" -Destination $Folder -Force
+            Copy-Item -LiteralPath $launcherFiles -Destination $Folder -Force
         }
         Write-Host "InsectSpace · LOCAL  补丁已就绪  $version  |  :重载 / :reload"
     } finally { $patch.Zip.Dispose() }
@@ -146,19 +147,6 @@ function Send-MudResource($Context, $Patch, [string]$Player) {
     }
 }
 
-function Write-InsectText([string]$Text, [bool]$Color) {
-    # Dialogue may include echoed free text. Keep line breaks but never replay terminal controls.
-    $plain = $Text -replace '\r\n?', "`n" -replace '[\x00-\x09\x0b-\x1f\x7f-\x9f]', ''
-    if (!$Color) { Write-Host $plain; return }
-    foreach ($row in $plain.Split("`n")) {
-        if ($row -match '^(InsectSpace|〔)') { Write-Host $row -ForegroundColor Yellow }
-        elseif ($row -match '^\[\d+\]') { Write-Host $row -ForegroundColor Green }
-        elseif ($row -match '^(林砚 ·|元石  |蛊虫  |背包  |生命 |预览  |状态  )') { Write-Host $row -ForegroundColor Cyan }
-        elseif ($row -match '^(─|帮助 (help|/h)|我：|新旅程 ·|已载入本机进度)') { Write-Host $row -ForegroundColor DarkGray }
-        else { Write-Host $row }
-    }
-}
-
 # MUD/1 patches predating slash commands treat unknown input as dialogue.
 function Convert-LegacyMudShortcut([string]$Command) {
     $inputLine = $Command.Trim() -replace '^／', '/'
@@ -176,23 +164,6 @@ function Convert-LegacyMudShortcut([string]$Command) {
     return 'help'
 }
 
-function Wait-MudBeat([int]$Milliseconds) {
-    if ([Console]::IsInputRedirected) {
-        Start-Sleep -Milliseconds $Milliseconds
-        return 'continue'
-    }
-    $timer = [Diagnostics.Stopwatch]::StartNew()
-    while ($timer.ElapsedMilliseconds -lt $Milliseconds) {
-        if ([Console]::KeyAvailable) {
-            $key = [Console]::ReadKey($true).Key
-            if ($key -eq 'Spacebar') { return 'skip' }
-            if ($key -eq 'Enter') { return 'continue' }
-        }
-        Start-Sleep -Milliseconds 40
-    }
-    return 'continue'
-}
-
 function Start-MudSession([string]$Player, $Patch, [string]$Logs, $Queue, [string]$SavePath) {
     $v = $Patch.Info.version
     New-Item -ItemType Directory -Force -Path $Logs | Out-Null
@@ -201,7 +172,11 @@ function Start-MudSession([string]$Player, $Patch, [string]$Logs, $Queue, [strin
     $http = [Net.HttpListener]::new()
     $http.Prefixes.Add($endpoint)
     $terminal = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-    $run = $peer = $null
+    $run = $peer = $screen = $null
+    $interactive = $null -eq $Queue -and ![Console]::IsOutputRedirected -and ![Console]::IsInputRedirected
+    if ($interactive -and !('InsectSpace.Terminal.MudConsole' -as [type])) {
+        Add-Type -LiteralPath "$PSScriptRoot/MudConsole.cs"
+    }
     $reload = $false
     try {
         $http.Start()
@@ -255,25 +230,32 @@ function Start-MudSession([string]$Player, $Patch, [string]$Logs, $Queue, [strin
             if (!$discovered -or $hello -cne "MUD/1 $v shortcuts authority") {
                 throw "未连接本机角色服 127.0.0.1:$CultivationPort。请先运行 tools\Start-InsectSpaceServer.cmd Background 并检查补丁。未切换离线。"
             }
-            Write-Host "LOCAL 联机 · 玩家 1 · 服务端存档 127.0.0.1:$CultivationPort"
+            $connection = "在线 · 本机角色服 · 服务端存档 127.0.0.1:$CultivationPort"
         } elseif (!$discovered -or (!$legacyShortcuts -and $hello -cne "MUD/1 $v shortcuts")) {
             throw 'Player did not load the requested Core.'
-        } else { Write-Host 'LOCAL 离线预览 · 独立本机存档' }
+        } else { $connection = 'LOCAL 离线预览 · 独立本机存档' }
         $text = Get-Content -LiteralPath $log -Raw
         if ($text -notmatch 'FOUNDATION_READY modules=8 tables=4' -or
             $text -notmatch "NATIVE_CODE_LOADED .*sha256=$($Patch.Info.gameplaySha256)" -or
             $text -notmatch 'GAMEPLAY_REVISION native-patch-002') { throw 'Native gameplay verification failed.' }
-        $color = $null -eq $Queue -and ![Console]::IsOutputRedirected -and ![Console]::IsInputRedirected -and !$env:NO_COLOR
-        if ($null -eq $Queue) {
-            $short = $v.Substring('native-patch-'.Length, 8)
-            Write-InsectText "`nInsectSpace  /  LOCAL    第一章 · 山雨初晴    #$short`n$('─' * 52)" $color
-        } else { Write-Host "LOCAL MUD | $v" }
+        if ($interactive) {
+            $mode = if ($CultivationPort) { '本机角色服' } else { '离线预览 · 独立存档' }
+            $chapter = '第一章'
+            $chapterName = '山雨初晴'
+            [Console]::Title = "$chapterName · $chapter   InsectSpace · $mode"
+            $screen = [InsectSpace.Terminal.MudConsole]::new($chapter, $chapterName, [bool]$CultivationPort, !$env:NO_COLOR)
+        } else {
+            Write-Host $connection
+            Write-Host "LOCAL MUD | $v"
+        }
+        $command = $null
         $oldHint = '帮助 help    环顾 look    属性 stats    行囊 bag    退出 quit'
         while ($true) {
             $line = $reader.ReadLine()
             if ($line -ceq 'BYE') { break }
             if (!$line) { throw '连接已断开。请检查服务端和客户端后重新登录，未切换存档。' }
             # MORE is a narration beat, not a prompt. Scripted runs never consume a choice here.
+            $delay = 0
             $more = $line -cmatch '^MORE ([0-9]{1,4}) (.+)$'
             if ($more) {
                 $delay = [int]$Matches[1]
@@ -294,24 +276,31 @@ function Start-MudSession([string]$Player, $Patch, [string]$Logs, $Queue, [strin
 $message
 "@
             }
-            if ($message.StartsWith('〔')) { $message = "`n$message" }
-            Write-InsectText $message $color
+            if ($screen) {
+                $next = $screen.Show($message, $delay, $command)
+            } else {
+                if ($message.StartsWith('〔')) { $message = "`n$message" }
+                Write-Host ($message -replace '\r\n?', "`n" -replace '[\x00-\x09\x0b-\x1f\x7f-\x9f]', '')
+                $next = 'continue'
+            }
             if ($more) {
-                $next = if ($null -eq $Queue) { Wait-MudBeat $delay } else { 'continue' }
-                $writer.WriteLine($next)
+                $command = $next
+                $writer.WriteLine($command)
                 continue
             }
             if ($null -ne $Queue) {
                 $command = if ($Queue.Count) { $Queue.Dequeue() } else { 'quit' }
+            } elseif ($screen) {
+                $command = $screen.ReadCommand()
             } else {
-                if ($color) { Write-Host "`n> " -NoNewline -ForegroundColor Green }
-                else { [Console]::Write('> ') }
+                [Console]::Write('> ')
                 $command = [Console]::ReadLine()
                 if ($null -eq $command) { $command = 'quit' }
             }
             if ($legacyShortcuts) { $command = Convert-LegacyMudShortcut $command }
             $control = $command.Trim() -replace '^：', ':'
             if ($control -in ':patch',':热更' -or $control -match '^:(?:apply|安装)(?:\s+(.+))?$') {
+                if ($screen) { $screen.Suspend() }
                 try {
                     if ($control -in ':patch',':热更') {
                         if ($bundled) { throw '独立包请使用 :安装 / :apply <补丁.zip>。' }
@@ -325,7 +314,9 @@ $message
                     $control = ':reload'
                 } catch {
                     if ($null -ne $Queue) { throw }
-                    Write-Warning "更新失败，仍使用原版本。$($_.Exception.Message)"
+                    $warning = "更新失败，仍使用原版本。$($_.Exception.Message)"
+                    if ($screen) { $null = $screen.Show($warning, 0, 'help') }
+                    else { Write-Warning $warning }
                     $command = 'help'
                 }
             }
@@ -341,6 +332,7 @@ $message
     } catch {
         throw "$($_.Exception.Message) Player log: $log"
     } finally {
+        if ($screen) { $screen.Dispose() }
         if ($peer) { $peer.Close() }
         $terminal.Stop()
         $http.Close()

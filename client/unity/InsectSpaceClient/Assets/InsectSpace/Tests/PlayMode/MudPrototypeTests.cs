@@ -54,6 +54,7 @@ namespace InsectSpace.Tests
                 Click("跳过");
                 Click("3. 细竹环");
                 Click("跳过");
+                StringAssert.Contains("【系统提示】获得 小包干粮 x 1、入典名牌 x 1、细竹环 x 1", log.text);
                 Type("/b");
                 StringAssert.Contains("〔行囊 · 本机预览〕", log.text);
                 StringAssert.Contains("元石  20 枚", log.text);
@@ -101,6 +102,7 @@ namespace InsectSpace.Tests
                 StringAssert.DoesNotContain("蛊虫", stats.text);
                 Click("1. 帮忙收齐散页");
                 Click("跳过");
+                StringAssert.Contains("【系统提示】获得 学堂报到帖 x 1", log.text);
                 StringAssert.Contains("桥头赴约", log.text);
                 Click("测试进度");
                 Click("下一页");

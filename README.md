@@ -4,23 +4,24 @@
 
 ## 终端联机 MUD
 
-Windows 开发环境，.NET 10 SDK。仓库根目录先启动后台服，再分别打开客户端和 GM 终端：
+Windows 开发环境，.NET 10 SDK。双击 [tools\Start-InsectSpaceAll.cmd](tools/Start-InsectSpaceAll.cmd) 启动或复用后台角色服，同时打开 GM 和客户端两个终端。玩家已在线时不会再登录。也可以在两个终端分别运行：
 
 ```cmd
-tools\Start-InsectSpaceServer.cmd Background
-tools\Start-InsectSpace.cmd
 tools\Start-InsectSpaceServer.cmd
+tools\Start-InsectSpace.cmd
 ```
 
 默认三端连接同一台 `127.0.0.1:17779` 本机单角色开发服。GM 输入 `/s`、`/b` 读取玩家 1 的实时资料。服务端保存剧情、关系、资质、钱包、背包和蛊虫；重启继续，连接失败不会退回离线。不是生产账号或公网服务。
 
 没有母包时先运行一次 `tools\Start-InsectSpace.cmd Build`。现有母包使用 `tools\Start-InsectSpace.cmd Patch` 或游戏内 `:patch` 更新。仓库启动的角色服在重连时重新校验[第一章脚本](client/unity/InsectSpaceClient/Assets/InsectSpace/Content/Data/mud_chapter_01.json)，只改文字可用 `:reload` 试读。热更客户端不会替换服务端代码。见[章节编写约定](design/narrative/MUD-Prototype.md#章节脚本)。
 
-第一章《山雨初晴》由林砚讲述。旁白分段自动播放，出现 `>` 时再选择或回答。播放中按回车提前看下一段，按空格快进到下一处抉择。`帮助 / help` 查看分组指令，`环顾 / look` 重看场景和选项。可以输入编号、中文原文或选项旁的英文词，英文不分大小写。
+第一章《山雨初晴》以玩家的第一人称讲述。联机新角色由本机角色服随机取两字名，分配并保存 8 位展示 UID。旧档保留林砚，离线预览不显示联机 UID。常用命令固定在标题下方第二行。上方**系统提示区**连续逐字播放剧情，获得物品、查询结果和战报直接显示。回车立即读完本段，空格快进到下一处抉择。
+
+下方**玩家操作区**从第一句旁白起就显示角色状态、元石和背包，试招时另显战斗状态。选项只在需要操作时出现，看到 `>` 即可输入编号、中文原文或英文词。此时用 `PgUp` / `PgDn` 翻阅上方记录，`h` 查看分组指令，`l` 重看场景。
 
 **开窍**：服务器预定一次止步数、资质和元海，玩家选择路线，水中用 `step` 或 `stride`，花海用 `step` 或 `press`。快进不会代走。完成仪式到近岸才正式开窍。
 
-**快捷指令**：`/b` 背包、`/s` 属性、`/g` 蛊虫、`/w` 元石、`/h` 帮助、`/q` 退出，客户端和 GM 终端通用。支持 `/B` 或 `／b`。客户端另有 `/l` 环顾、`/r` 关系、`/v` 存档状态。输入错误的斜杠指令不会被当作剧情回答。
+**客户端菜单**：`H` 帮助、`B` 背包、`S` 属性、`G` 蛊虫、`Z` 杀招、`L` 环顾、`Q` 退出。元石常驻下方状态区，仍可用 `W` 查询。输入单个字母后回车，不区分大小写，保留 `/b`、`／B` 等写法。自由回答时也会优先识别这些快捷键。其他指令如 `/r` 关系、`/v` 存档状态和 GM 快捷指令仍带斜杠。
 
 开窍后状态栏显示资质和空窍容量；背包预览前三件道具，持有蛊虫时另列一行。`属性 / stats` 查看角色，`关系 / relations` 查看信任与约定，`行囊 / bag` 查看全部道具，`元石 / stones` 和 `蛊虫 / gu` 可单独查询。
 
@@ -36,7 +37,7 @@ tools\Start-InsectSpaceServer.cmd
 tools\Start-InsectSpaceServer.cmd -Commands "/gi 30001 10 @food-01;/gg 1001 2 @gu-01;/b" -Json
 ```
 
-`Status` 查后台 PID；`Serve` 在前台开服并附带 GM。`Offline` 是隔离的内存 GM，`Workshop` 是旧版工作坊。详见 [GM 指令与存档](docs/Server-GM.md)。
+重复打开会复用已有角色服，退出 GM 不停后台服。`Background` 只开后台服，`Status` 查后台 PID；`GM`、`-Commands` 和 `-Json` 只连接，不自动开服。`Serve` 在前台开服并附带 GM。`Offline` 是隔离的内存 GM，`Workshop` 是旧版工作坊。详见 [GM 指令与存档](docs/Server-GM.md)。
 
 ## 编辑器快速启动
 
@@ -90,6 +91,12 @@ Unity 浏览器开发：`./tools/Run-Web.ps1 -Build`。该命令在隔离工程�
 ./tools/Invoke-Unity.ps1 -Action Artifacts # 编译热更 DLL，并构建 YooAsset Core 包
 ./tools/Invoke-Unity.ps1 -Action Native -TimeoutSeconds 1800 # 独立工程：项目内工具链、IL2CPP 母包及真实启动
 ./tools/Invoke-Unity.ps1 -Action NativePatch # 不重建母包，通过本机 HTTP 发现并加载新代码包
+./tools/Start-InsectSpace.ps1 -Action Build  # 后台构建 Windows Development 客户端、热更包并导出本机测试 ZIP
+./tools/Start-InsectSpace.ps1 Patch          # 保留母包，编译/验收 Core 补丁，输出小 ZIP
+./tools/Start-InsectSpace.ps1 Run            # 默认动作，在当前终端进入 LOCAL MUD
+./tools/Start-InsectSpace.ps1 Run -Offline -Commands '跳转 10;月刃;撤退;退出' # 仅在可覆盖离线进度的副本运行
+./tools/tests/Test-MudConsole.ps1 -Installed # 终端分区及隔离端口一键联机
+./tools/tests/Test-MudTest.ps1                      # 独立解压副本：终端交互、坏包拒绝、重启、回滚
 ./tools/Invoke-Unity.ps1 -Action MiniGame  # 团结 MiniGame 目标托管编译，不代表微信原生导出
 ./tools/Invoke-Unity.ps1 -Action MiniGameNative -TimeoutSeconds 1800 # 真正的 MiniGame WASM 导出，不等于微信转换/真机
 ./tools/Test-MiniGameExport.ps1           # 导出文件、平台、版本与代码 payload 完整性

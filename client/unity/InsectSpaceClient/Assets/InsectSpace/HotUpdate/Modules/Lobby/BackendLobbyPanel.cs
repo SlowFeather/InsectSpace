@@ -393,6 +393,8 @@ namespace InsectSpace.Gameplay.Modules
                 int end = plain.StartsWith("〔", StringComparison.Ordinal) ? plain.IndexOf('〕') : -1;
                 if (end >= 0)
                     lines.Append("<color=#EACA90>").Append(plain, 0, end + 1).Append("</color>").Append(plain.Substring(end + 1));
+                else if (plain.StartsWith("【系统提示】", StringComparison.Ordinal))
+                    lines.Append("<color=#EACA90>").Append(plain).Append("</color>");
                 else if (plain.StartsWith("我：", StringComparison.Ordinal))
                     lines.Append("<color=#8BD6BC>").Append(plain).Append("</color>");
                 else lines.Append(plain);

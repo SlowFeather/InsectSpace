@@ -40,6 +40,8 @@ Host/Web 启动在 `discoverRemoteVersion=true` 时通过 YooAsset 请求一次 
 
 批量 `Artifacts` 验证每次使用独立 `validation-*` 输出根目录，支持重复执行且不覆盖以前的包。编辑器菜单正常打包保留同版本目录已存在就拒绝的行为；生产发包必须显式升级版本。
 
+Windows 本机 MUD 联调使用 `tools/Start-InsectSpace.ps1` 或 `tools/Start-InsectSpace.cmd`。`Build` 构建母包和首版补丁，导出完整测试 ZIP；`Patch` 保留母包，只发独立的 Core ZIP；`Package` 将已验证补丁和当前启动工具打成完整测试 ZIP。补丁先通过原生探针和终端试跑，再更新客户端 `current` 指针。CLI 的 `:patch` 或 `:apply <ZIP>` 保持终端打开，换版时重启后台 Player；外部更新可用 `:reload` 生效。本机章节和关系进度自动保存，热更重启后恢复。`Run` 不调用编辑器，冷启时临时托管本机 Core，未成功发现、校验、加载指定版本则停止。测试包未签名，不能作为发布包。详见 [本机 MUD 客户端测试](Native-Validation.md#本机-mud-客户端测试)。
+
 ## HybridCLR
 
 编辑器直接获取已编译的 `InsectSpace.Gameplay.HotUpdate`，通过反射 `HotUpdateEntry.Create` 进入业务。`Compile Hot Update DLL` 使用 HybridCLR 编译工具生成目标 DLL，复制成 `.dll.bytes`。

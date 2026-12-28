@@ -24,8 +24,12 @@ public sealed class LocalPlayerServices
             new WorldActionPrice("local-world-premium", new StoneAmounts(0, 1))
         });
         Service.CreateAccount(Principal, 100, 100);
-        if (!storyMode) Service.GrantReward(Principal, RewardSource.Activity, "local-activity-fixture", 100);
-        Service.ApplyVerifiedRecharge(Principal, "local-simulated-paid-order", 10);
+        // Persistent MUD wallets start empty or are restored by MudPlayer.
+        if (!storyMode)
+        {
+            Service.GrantReward(Principal, RewardSource.Activity, "local-activity-fixture", 100);
+            Service.ApplyVerifiedRecharge(Principal, "local-simulated-paid-order", 10);
+        }
         Cultivation = new CultivationService(new InMemoryCultivationStore(), new ServerAptitudeRandom());
         Cultivation.CreateCharacter(Principal);
         GuPaths = new GuPathService(GuPathService.LoadLocalCatalog());

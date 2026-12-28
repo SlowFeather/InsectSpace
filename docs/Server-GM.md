@@ -2,9 +2,13 @@
 
 需要 .NET 10 SDK。在仓库根目录使用 `tools\Start-InsectSpaceServer.cmd` 或 `.\tools\Start-InsectSpaceServer.ps1`。在 `tools` 目录内则直接用 `.\Start-InsectSpaceServer.cmd`。两个入口的参数相同。
 
+已有母包时，双击 `tools\Start-InsectSpaceAll.cmd` 即可开服并同时打开 GM 和客户端。它先校验客户端，再通过 GM 管道确认角色服就绪。已有客户端在线时拒绝重复登录。原窗口为 GM，另一窗口为游戏；各自 `/q` 不会停掉后台服。`-ServerPort` 指定双方共用的角色服端口，`-Port` 仅指定客户端临时资源端口。一键入口的 `-Commands` 只交给客户端，自动测试时不开第二个窗口。
+
 | 启动动作 | 行为 |
 | --- | --- |
-| 默认、`Run`、`GM`、`运行` | 只连接现有角色服的管理管道；没有服务时明确失败 |
+| 默认、`Run`、`运行` | Windows 下双击或直接运行即可进入 GM；端口空闲时自动启动后台角色服，已有服务则直接连接 |
+| `Ready` | 一键入口使用。启动或复用本机角色服，返回 GM `/s` 状态 JSON，不连接游戏 TCP |
+| `GM` | 只连接已有角色服；`Run` 使用 `-Commands`、`-Json` 或 PowerShell 管道传入 `.ps1` 时也不会自动开服 |
 | `Serve / 联调` | 前台启动角色服并附带 GM，退出时停服，保留存档 |
 | `Background / 后台` | 编译并启动无窗口的本机角色服，监听就绪后返回终端 |
 | `Offline` | 只在当前进程运行临时 GM，退出清空 |
@@ -17,7 +21,7 @@
 
 ## 无窗口联调
 
-推荐使用 `Background`。`BuildBackground` 只生成 `.artifacts\mud-server\17779\InsectSpace.Server.exe`，直接双击 EXE 时使用构建目录内的章节脚本和默认端口。仓库启动器会指定仓库章节脚本，客户端 `:reload` 后服务端校验并重读。服务端代码变化需先关闭原进程再构建。
+双击 `Start-InsectSpaceServer.cmd` 后等 GM 显示玩家状态，就能打开客户端。`/q` 只关闭这个 GM，后台角色服继续运行。只需要开服时用 `Background`。`BuildBackground` 只生成 `.artifacts\mud-server\17779\InsectSpace.Server.exe`，直接双击 EXE 时使用构建目录内的章节脚本和默认端口。仓库启动器会指定仓库章节脚本，客户端 `:reload` 后服务端校验并重读。服务端代码变化需先关闭原进程再构建。
 
 在已打开的终端里也可以这样启动或查状态：
 
@@ -39,7 +43,11 @@ tools\Start-InsectSpace.cmd
 
 ## 键盘操作
 
-联机玩家 1 初始未开窍、0 元石、10 模拟仙元石。选择旧物后得到 20 元石，登记后再得 35。GM `/s` 读取剧情位置、境界和背包概况，`/b` 查看随身剧情物品、材料及蛊虫实例。`-Json` 状态还含 NPC 关系。GM 可提前开窍用于测试，使用同一个预定结果，不会重抽。命令区分定义 ID 和玩家持有的实例号。英文不区分大小写。
+联机新角色初始未开窍、0 元石。选择旧物后得到 20 元石，登记后再得 35。仙元石到游戏中期才开放，第一章不开启，开窍也不发放。客户端和 GM 的 `/b`、`/w`、`/s` 只显示元石，GM `-Json` 保留 `xianYuanShi` 用于核对服务端余额。
+
+首次读取含旧版 10 枚模拟充值的 v1 角色档时，角色服校验存档后一次性清除该赠送，原档留在同目录 `player-1.isp.v1-*.bak`。不重置剧情、预定资质、元石或物品，其他余额不扣减。详见[存档迁移](ADR-0008-Mud-Authority.md)。
+
+GM `/s` 显示姓名、8 位展示 UID、客户端在线或离线、剧情位置、境界和背包概况。客户端离线时仍可查存档；单独打开 GM 不算玩家上线。`-Json` 状态含 `displayName`、`uid`、`clientConnected` 和 NPC 关系。展示 UID 不替代本机服内部 `playerId`。`/b` 显示元石、随身剧情物品、材料及蛊虫实例。GM 可提前开窍用于测试，使用同一个预定结果，不会重抽。命令区分定义 ID 和玩家持有的实例号。英文不区分大小写。
 
 **快捷指令**：`/b` 背包、`/s` 状态、`/g` 蛊虫、`/w` 元石、`/i` 道具、`/c` 目录、`/h` 或 `/?` 帮助、`/q` 退出。`/c 月光` 可筛选目录。半角 `/` 和全角 `／` 均可。
 
@@ -68,7 +76,9 @@ tools\Start-InsectSpace.cmd
 tools\Start-InsectSpaceServer.cmd -Commands "give gu 1001;give item 30001 10" -StayOpen
 ```
 
-客户端下一次行动或查询即读取最新结果。`Workshop` 才是原有临时工作坊（诊断 7777/7778、工作坊 7779、战斗 7780/7781），和 `Offline` 一样起始 100 元石，退出清空，均不参与新服务端存档。
+客户端下一次行动或查询即读取最新结果。在线期间 GM 发放道具或蛊虫成功后，下一次回包会单列本次获得的名称和数量，如 `【系统提示】获得 月兰花瓣 x 3`。操作失败、重复操作号重放和重连不重复提示，离线发放可在登录后用 `/b` 查询。
+
+`Workshop` 才是原有临时工作坊（诊断 7777/7778、工作坊 7779、战斗 7780/7781），和 `Offline` 一样起始 100 元石、10 枚标有“模拟”的仙元石，退出清空，均不参与持久角色服存档。
 
 `Start-InsectSpace.cmd -Offline` 使用独立离线剧情。GM 不修改客户端 `UserData`，旧客户端联调档不导入。没有 TCP GM 端口或玩家发奖指令。
 
@@ -84,4 +94,4 @@ tools\Start-InsectSpaceServer.cmd -Commands "give gu 1001;give item 30001 10" -S
 - AI 可保持一个 `Start-InsectSpaceServer.cmd -Json` 进程，标准输入每行一条命令，读取一行 JSON 后再发送下一条。字段为 `mode`、`ok`、`code`、`message`、`data`、`replayed`。标准输入遇错仍可查询；`quit` 后关闭输入流，或直接发送 EOF。脚本应检查每条 `ok` 及进程退出码。
 - 发放指令末尾可附 `@操作号`。同一角色重试相同类型、定义和数量返回原成功回执及 `replayed=true`；参数不同返回 `IdempotencyConflict`。未带操作号的两次发放分别生效。持久化角色服跨重启保留回执；超时后先查状态，不会自动重发。
 
-离线回归：`.\tools\Test-Foundation.ps1 -GmOnly` 和 `.\tools\tests\Test-InsectSpaceServer.ps1 -CliOnly`。去掉 `-CliOnly` 还会重新构建并验证后台版，需先停止已有后台服。默认完整 Foundation 回归会启动网络测试。
+离线回归：`.\tools\Test-Foundation.ps1 -GmOnly` 和 `.\tools\tests\Test-InsectSpaceServer.ps1 -CliOnly`。去掉 `-CliOnly` 还会在独立端口构建并验证后台版、自动开服和重复连接，无需停止日常使用的后台服。默认完整 Foundation 回归会启动网络测试。

@@ -55,6 +55,7 @@ namespace InsectSpace.Gameplay.Modules
             bool InvalidText(string text)
             {
                 if (string.IsNullOrWhiteSpace(text)) return true;
+                text = text.Replace("{name}", "").Replace("{first}", "").Replace("{last}", "");
                 if (revealed) text = text.Replace("{grade}", "").Replace("{sea}", "");
                 if (scene.Id == MudChapter.Flow) text = text.Replace("{walked}", "");
                 if (scene.Id == MudChapter.Awaken || revealed) text = text.Replace("{steps}", "");

@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('Run','GM','Serve','Offline','Workshop','Background','Status','Build','BuildBackground','Validate','Help',
+    [ValidateSet('Run','Ready','GM','Serve','Offline','Workshop','Background','Status','Build','BuildBackground','Validate','Help',
                  '运行','联调','后台','状态','构建','构建后台','验证','帮助')]
     [string]$Action = 'Run',
     [string]$Commands,
@@ -25,7 +25,10 @@ begin {
     if ($Action -eq 'Help') {
         Write-Output @'
 InsectSpace Server  /  LOCAL GM
-  Start-InsectSpaceServer.cmd             GM 连接本机角色服，默认 -ServerPort 17779
+  Start-InsectSpaceServer.cmd             启动或复用本机角色服并进入 GM，默认 -ServerPort 17779
+  Start-InsectSpaceAll.cmd                启动或复用角色服，同时打开 GM 和客户端
+  Start-InsectSpaceServer.cmd Ready       启动或复用角色服，输出 GM 状态 JSON
+  Start-InsectSpaceServer.cmd GM          只连接已有角色服；-Commands 和 -Json 也不自动开服
   Start-InsectSpaceServer.cmd Serve       前台角色服及 GM
   Start-InsectSpaceServer.cmd Background  持久化角色服，无控制台
   Start-InsectSpaceServer.cmd Offline     隔离的内存 GM，退出清空
@@ -87,14 +90,20 @@ InsectSpace Server  /  LOCAL GM
         if ($Action -eq 'BuildBackground') { Write-Output "LOCAL · 后台版 $exe"; exit 0 }
         $start = [Diagnostics.ProcessStartInfo]::new($exe, "--mud-port $EconomyPort --mud-chapter `"$chapter`"")
         $start.WorkingDirectory = $folder
-        $start.UseShellExecute = $false
-        $start.CreateNoWindow = $true
+        # The windowless host must not inherit the terminal's redirected handles.
+        $start.UseShellExecute = $true
+        $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
         $server = [Diagnostics.Process]::Start($start)
         try {
             # Wait for all loopback listeners, not just the initial table load.
             $ready = "^LOCAL_SERVER_READY pid=$($server.Id)$"
             for ($attempt = 0; $attempt -lt 100; $attempt++) {
-                if ($server.WaitForExit(100)) { throw "Server exited ($($server.ExitCode)). See $log" }
+                if ($server.WaitForExit(100)) {
+                    $detail = if ($server.ExitCode -eq 1 -and (Test-Path -LiteralPath $log)) {
+                        Get-Content -LiteralPath $log -Encoding UTF8 -Tail 1
+                    }
+                    throw "角色服启动失败 (exit $($server.ExitCode))。$detail 日志：$log"
+                }
                 if ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern $ready -Quiet)) {
                     Write-Output "LOCAL · 后台联调已就绪  127.0.0.1:$EconomyPort  InsectSpace.Server.exe  PID $($server.Id)  日志 $log"
                     exit 0
@@ -104,6 +113,24 @@ InsectSpace Server  /  LOCAL GM
         } finally { $server.Dispose() }
     }
     if (!(Test-Path -LiteralPath $dll -PathType Leaf)) { throw 'Run Start-InsectSpaceServer.cmd Build first.' }
+    if ($Action -in 'Run','Ready' -and !$batch -and !$Json -and !$MyInvocation.ExpectingInput -and $env:OS -eq 'Windows_NT') {
+        # A foreground Serve or a host from another checkout also owns this port.
+        # Never open a gameplay TCP connection as a probe or retry a GM command.
+        $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+        $listening = $listeners | Where-Object {
+            $_.Port -eq $EconomyPort -and $_.Address -in [Net.IPAddress]::Loopback, [Net.IPAddress]::Any, [Net.IPAddress]::IPv6Any
+        }
+        if (!$listening) {
+            if ($Action -eq 'Run') { Write-Host "LOCAL · 正在启动后台角色服 127.0.0.1:$EconomyPort ..." }
+            $started = & $PSCommandPath Background -ServerPort $EconomyPort -NoBuild:$NoBuild
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($Action -eq 'Run') { Write-Output $started }
+        }
+    }
+    if ($Action -eq 'Ready') {
+        $Json = $batch = $true
+        $Commands = '/s'
+    }
     if ($Json) { $options += '--gm-json' }
     if ($batch) { $options += "--gm-commands=$Commands" }
     if ($StayOpen) { $options += '--gm-stay' }

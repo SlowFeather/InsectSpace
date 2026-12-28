@@ -22,6 +22,7 @@
 ```powershell
 tools\Start-InsectSpace.cmd Build   # 首次生成 Windows 母包、Core 补丁、完整 ZIP
 tools\Start-InsectSpace.cmd Patch   # 同母包下打新的 Core ZIP，选为下次启动版本
+tools\Start-InsectSpaceAll.cmd      # 仓库开发机：开服、GM 和客户端
 tools\Start-InsectSpaceServer.cmd Background  # 本机角色服
 tools\Start-InsectSpace.cmd         # 默认 Run，使用已打包的客户端，不调用 Editor
 tools\Start-InsectSpace.cmd -Offline # 独立预览
@@ -32,7 +33,9 @@ tools\Start-InsectSpace.cmd -Offline # 独立预览
 
 **测试机**：使用 Windows x64 和 Windows PowerShell 5.1 或 PowerShell 7。解压可信的 `.artifacts/client-test/InsectSpace-MUD-native-patch-<id>.zip` 到可写目录，在该目录终端里运行 `.\Start-InsectSpace.cmd`。不要直接双击 Player。`帮助 / help` 列出指令，`环顾 / look` 重看选项；`行囊 / bag`、`元石 / stones`、`蛊虫 / gu` 随时查看本机教学预览。`退出 / quit` 或结束标准输入会关闭后台进程。`-Commands` 用分号分隔，执行完自动退出。交互模式显示短版本号；`-Commands` 保留完整版本号。重定向、脚本模式或设置 `NO_COLOR=1` 时不着色。
 
-第一章旁白分段播放，回车提前看下一段，空格快进到选择处。`-Commands` 只在选项处消费命令。例如在独立测试副本运行 `.\Start-InsectSpace.cmd Run -Commands "token;family;promise;steady;ford;step;step;step;press;press;focus;help elder;wait;relations;quit"`。不要在需要保留进度的包中执行测试跳转。
+交互终端由同目录的 `MudConsole.cs` 渲染。系统提示区在原有段落时长内逐字显示剧情，回车补齐当前段，空格快进到选择处。收物提示、查询和战报直接显示。玩家操作区保留当前状态和选项，出现 `>` 时用 `PgUp` / `PgDn` 回看记录。重定向和 `-Commands` 保持纯文本，不等待动画，只在选项处消费命令。例如在独立测试副本运行 `.\Start-InsectSpace.cmd Run -Offline -Commands "token;family;promise;steady;ford;step;step;step;press;press;focus;help elder;wait;relations;quit"`。不要在需要保留进度的包中执行测试跳转。
+
+`.\tools\tests\Test-MudConsole.ps1` 验证旧版 `MUD/1` 文本的面板分区、快进、试招和中文折行；加 `-Installed` 另用临时角色服和现有母包检查一键启动及重连。启动器代码随仓库 `Apply` / `Patch` 或完整包同步，不从 Core ZIP 加载。
 
 **默认联机**：先用 `tools\Start-InsectSpaceServer.cmd Background` 开服，再用 `tools\Start-InsectSpace.cmd` 启动客户端。另开 `tools\Start-InsectSpaceServer.cmd` 输入 `/s` 或 `/b`。三端的 `-ServerPort` 默认 17779；客户端旧参数 `-CultivationPort` 是别名，不再支持旧服的一次性开窍协议。客户端全程保持连接，服务端保存行动结果；开窍隐藏信息不会在登录时下发。旧工作坊服不能替代角色服，连接失败不回退。
 

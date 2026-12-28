@@ -12,6 +12,7 @@ static class MudTests
         yield return ("mud.script-drives-text-timing-commands-and-free-response", ScriptPlayback);
         yield return ("mud.registration-reacts-to-all-four-grades", GradeReactions);
         yield return ("mud.paced-narration-stops-at-decisions", Pacing);
+        yield return ("mud.item-notices-follow-replies-once", ItemNotices);
         yield return ("mud.river-choices-survive-reload-without-changing-aptitude", RiverChoices);
         yield return ("mud.walking-requires-input-and-stops-at-server-limit", ServerWalk);
         yield return ("mud.skip-review-and-paused-menu", SkipAndReview);
@@ -80,6 +81,7 @@ static class MudTests
         Check(mud.ChoiceAlias(0) == "token");
         Send(mud, "TOKEN", "想试试这月光蛊");
         Check(mud.Keepsake == "刻字的木牌" && chapter.Answer == "想试试这月光蛊");
+        Check(mud.Transcript.Contains("【系统提示】获得 小包干粮 x 1、入典名牌 x 1、刻字的木牌 x 1"));
         Check(mud.Transcript.Last() == scenes[MudChapter.Topic].FreeResponse[0].Text);
         mud.Submit("jump 7");
         Check(chapter.Current == MudChapter.Wait && chapter.Companion.PromiseStatus(MudChapter.Promise) == PromiseState.Pending);
@@ -173,6 +175,41 @@ static class MudTests
         Check(!mud.InBattle && mud.Choices.Single() == "开始试招");
         mud.Submit("试招");
         Check(mud.InBattle && !mud.TickNarration(60) && mud.Battle.Frame == -1);
+    }
+
+    private static void ItemNotices()
+    {
+        const string prefix = "【系统提示】获得 ";
+        static string[] Notices(MudPrototypeSession mud) => mud.Transcript.Where(t => t.StartsWith(prefix)).ToArray();
+        foreach (string choice in new[] { "token", "pouch", "ring" })
+        {
+            var repo = new MemoryProgressRepository();
+            var chapter = Story(new NpcRelationshipStore(true));
+            using (var mud = new MudPrototypeSession(chapter, () => { }, () => { }, repo))
+            {
+                Send(mud, "0", "/b", "/l");
+                Check(Notices(mud).Length == 0);
+                var option = chapter.Scene.Choices.Single(c => c.Command == choice);
+                mud.Submit(choice);
+                if (choice == "token") Drain(mud);
+                else mud.Submit("skip");
+                string notice = prefix + "小包干粮 x 1、入典名牌 x 1、" + option.Text + " x 1";
+                var lines = mud.Transcript.ToList();
+                int position = lines.IndexOf(notice);
+                Check(position > 0 && lines[position - 1] == chapter.Read(option.Reply.Last()));
+                Check(lines[position + 1].StartsWith("〔石阶闲谈〕") && mud.FreeReply);
+                Send(mud, "/b", "/l", "review", "/s");
+                Check(Notices(mud).Single() == notice);
+            }
+            using var resumed = new MudPrototypeSession(Story(new NpcRelationshipStore(true)), () => { }, () => { }, repo);
+            Drain(resumed);
+            Check(resumed.FreeReply && Notices(resumed).Length == 0);
+            Send(resumed, "jump 6", choice == "token" ? "register" : "help elder");
+            resumed.Submit("skip");
+            Check(Notices(resumed).Single() == prefix + "学堂报到帖 x 1");
+            Send(resumed, "leave", "train", "retreat", "return");
+            Check(resumed.GuLabel.Contains("借用") && Notices(resumed).Length == 1);
+        }
     }
 
     private static void RiverChoices()
@@ -357,6 +394,7 @@ static class MudTests
         Check(mud.Transcript.Last().Contains("元石 stones") && mud.Transcript.Last().Contains(":重载 :reload"));
         Send(mud, "stats", "look", "bag");
         Check(mud.Transcript.Last().Contains("元石  0 枚") && mud.GuLabel == "暂无");
+        Check(mud.Transcript.Last().Contains("本机预览") && !mud.Transcript.Last().Contains("仙元石"));
         Send(mud, "CONTINUE", "pouch", "元石", "StOnEs", "gu", "行囊", "属性", "progress", "next");
         Check(mud.SelectingProgress && mud.FirstNumber == 6);
         Send(mud, "prev", "cancel", "relations", "save", "：安装", "jump", "attack");
@@ -378,17 +416,25 @@ static class MudTests
         var repo = new MemoryProgressRepository();
         using var mud = new MudPrototypeSession(story, () => { }, () => { }, repo);
         mud.Submit("/h", terminal: true);
-        Check(mud.Transcript.Last().Contains("/b 背包") && mud.Transcript.Last().Contains("/q 退出"));
+        Check(mud.Transcript.Last().Contains("B 背包") && mud.Transcript.Last().Contains("Q 退出"));
+        Check(mud.Transcript.Last().Contains("Z 杀招") && MudCommands.Resolve("/k", false) == "跳过");
+        foreach (char key in "hbsgzwlq")
+            Check(MudCommands.Resolve(key.ToString(), false) == MudCommands.Resolve("/" + key, false) &&
+                  MudCommands.Resolve(char.ToUpperInvariant(key).ToString(), false) == MudCommands.Resolve("/" + key, false));
         Check(MudCommands.Resolve("/q", false) == "退出" && MudCommands.Resolve("/n", false) == "继续");
         Send(mud, "ring", "  ／B  ");
         Check(mud.Transcript.Last().Contains("细竹环") && mud.Transcript.Last().Contains("元石  20 枚"));
+        Send(mud, "z", "／Z", "杀招", "moves");
+        Check(mud.FreeReply && story.Answer == null && mud.Transcript.Last().Contains("尚未习得杀招"));
         Send(mud, "/s", "/r", "/v", "/l", "/w", "/g", "/b extra", "／oops", "/gg 1001", "/q now");
         Check(mud.FreeReply && story.Answer == null && repo.Value.sceneId == MudChapter.Topic &&
-              mud.Transcript.Last().Contains("/h"));
+              mud.Transcript.Last().Contains("输入 H"));
         Send(mud, "/p", "/n", "/b");
         Check(mud.SelectingProgress && mud.FirstNumber == 6 && mud.Transcript.Last().Contains("细竹环"));
-        Send(mud, "/x", "b");
-        Check(story.Answer == "b");
+        Send(mud, "/x", "h", "S", "g", "w", "L", "b");
+        Check(story.Answer == null && mud.FreeReply && mud.Transcript.Last().Contains("细竹环"));
+        Send(mud, "blue");
+        Check(story.Answer == "blue");
         Send(mud, "/J   10", "/a", "/m", "/b", "/g", "/s", "/w", "/m", "/bad");
         Check(mud.Battle.Frame == 20 && mud.Battle.MoonBladeCooldown == 60);
         Send(mud, "/d", "/f");
@@ -404,6 +450,9 @@ static class MudTests
             Send(mud, "JUMP  c01s02.training", "attack", "blade", "stats", "行囊", "stones", "GU");
             Check(mud.Battle.Frame == 20 && mud.Battle.Resource == 80 && mud.Transcript.Last().Contains("冷却 60 帧"));
             Check(mud.StatusPanel.Contains("元石 55 枚") && mud.StatusPanel.EndsWith("\n蛊虫  月光蛊 ×1（借用）"));
+            Send(mud, "Z");
+            Check(mud.Transcript.Last().Contains("月光蛊（借用）  小光蛊（缺少）") &&
+                mud.Battle.Frame == 20 && mud.Battle.Resource == 80 && mud.Battle.MoonBladeCooldown == 60);
             Send(mud, "rest", "蛊虫");
             Check(mud.Battle.Frame == 40 && mud.BladeStatus == "冷却 40 帧");
             Send(mud, "retreat", "retry", "retreat", "return", "inventory");

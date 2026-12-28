@@ -1,5 +1,75 @@
 # 验收记录
 
+## 2026-12-28：MUD 角色名牌与杀招菜单
+
+- Windows PowerShell 5.1 和 PowerShell 7 的 `tools/tests/Test-MudConsole.ps1` 通过，覆盖 14 种宽度、姓名与 8 位 UID、字母下划线、在线和离线标题、下栏元石对齐。80 × 24 交互终端在隔离服 21786 检查随机姓名、正文称呼与单字母命令。最终「杀招 Z」版在 80、120 列的预览由终端渲染器结合章节和只读 GM 数据生成，不是桌面截图。
+- `tools/tests/Test-MudConsole.ps1 -Installed` 在隔离服 5419 通过一键启动、共享背包、复用进程、重连和姓名 UID 一致性检查。石阶闲谈时 `z` 和 `W` 分别查询杀招和元石，不消耗自由回答。独立离线副本在木棚施放月刃后查 `z`，显示月光蛊借用、小光蛊缺少，月刃冷却仍为 60 帧。只验证配蛊查询，不代表已实现杀招养成或施放。
+- `Configuration=MudIdentityCheck` 下 `tools/Test-Foundation.ps1` 116/116、启动验证 20 帧、首卷快速检查 54 项通过，包含旧档备份与迁移、坏档保护、剧情称呼、持有蛊虫查询及试招帧和真元不变。团结 PlayMode 45/45、EditMode 62/62。
+- 同母包热更 `native-patch-097920dc82cd439e903f7e214aa6945f`，原生校验、终端预检和 `tools/tests/Test-MudTest.ps1 -Installed -Port 18993` 通过，记录在 `.artifacts/validation/mud/test-2b9ac3d6046046b1b37e3c50dd73632d/`。启动文件哈希与仓库一致，`GameAssembly.dll` 哈希未变。
+- 玩家离线时更新默认服 17779。旧档保留林砚，首次迁移只新增展示名和 UID；杀招更新后服务端 DLL 与 5419 验证版哈希一致，重启前后 GM `/s` 和 `/b` 数据一致，仍在「桥头赴约」，丙等、空窍容量 54%、55 元石、4 件随身物品。
+- 工作区 `tools/Test-Architecture.ps1` 仍被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 无效 GUID 阻断。排除忽略项并同步本次源码后，`.artifacts/validation/mud-identity-20261228/` 的 12 个程序集检查通过。
+
+## 2026-12-26：终端连续旁白
+
+- Windows 终端按每个文字元素 30 毫秒播放，末字出现即请求下一段，不等待 `MORE` 的剩余时长。取第一章「帮忙收齐散页」的三句原文在 80 × 24 终端测量，`Show` 分别用时 1025、729、1092 毫秒，获得提示不足 1 毫秒。计时不含网络往返。
+- 独立离线客户端副本从「近岸登记」选帮忙，连续播放三句、获得学堂报到帖、进入「桥头赴约」，停在等禾生或先走的选择。回车读完本段、空格快进均正常。已同步 `MudConsole.cs` 并核对哈希，未更换母包、Core 或服务器。
+- Windows PowerShell 5.1 和 PowerShell 7 的终端测试、`tools/Test-Foundation.ps1` 及首卷快速检查通过。工作区架构检查仍被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断，隔离副本的 12 个程序集检查通过。本次只改 Windows 终端播放，未重跑团结测试。
+
+## 2026-12-26：终端章节排版与配色
+
+- Windows PowerShell 5.1 和 PowerShell 7 通过 `tools/tests/Test-MudConsole.ps1`，覆盖 14 种宽度、联机和离线标题、常用菜单、元石列与中文选项对齐。`-Installed` 使用隔离服 4242 通过冷启动、共享背包、重连和服务器复用。
+- 在 80 × 24 交互终端用独立副本检查彩色和 `NO_COLOR` 模式，实测逐字旁白、帮助翻页、中文输入月刃、调息与查包。另用终端渲染器的输出生成 50、80、120 列排版预览，非桌面截图。通过 `Apply` 同步启动脚本和 `MudConsole.cs`，已核对文件哈希。未更换母包、Core 或服务器。
+- `Configuration=MudConsoleCheck` 下 `tools/Test-Foundation.ps1` 116/116、启动验证 20 帧、首卷快速检查 54 项通过。工作区架构检查仍受忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断；前述常驻状态的隔离副本复查 12 个程序集通过。本次配色仅改 Windows 终端，未再次运行团结测试。
+
+## 2026-12-26：MUD 旁白期间常驻角色状态
+
+- 80 × 24 交互终端连接隔离服 21785，首段逐字播放时已显示未开窍、0 元石和空背包。选择旧木牌后，新旁白首字出现时同一区域已显示 20 元石和三件随身物品，旧选项收起。旁白中 GM 发放月光蛊，客户端收到提示，`/b` 查得同一只蛊。测试服已关闭。
+- Windows PowerShell 5.1 和 PowerShell 7 通过 `tools/tests/Test-MudConsole.ps1`。`Configuration=MudConsoleCheck` 下 `tools/Test-Foundation.ps1` 116/116、启动验证 20 帧、首卷快速检查 54 项通过，包含首段状态、快进、重连和 GM 发放后的状态去重。团结 PlayMode 45/45、EditMode 62/62。
+- 同母包热更 `native-patch-753cb88e599b4c31bcc984e8f64e0885`，原生校验、终端预检通过，`GameAssembly.dll` 哈希未变。`tools/tests/Test-MudTest.ps1 -Installed` 首次并行运行时无法连接资源端口 18992，单独在 18993 复跑通过，记录在 `.artifacts/validation/mud/test-1cc1beabccee4104957f46fc9c2dd0e3/`。
+- 玩家离线时更新默认服 17779，服务端 DLL 与隔离服哈希一致。重启前后 GM `/s`、`/b` 返回数据一致，仍在「月兰花海」，未开窍、20 元石、三件随身物品。
+- 工作区 `tools/Test-Architecture.ps1` 仍被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断；排除忽略项后，`.artifacts/validation/mud-live-status-20261226/` 的 12 个程序集检查通过。
+
+## 2026-12-26：终端第二行菜单栏
+
+- `tools/tests/Test-MudConsole.ps1` 在 Windows PowerShell 5.1 和 PowerShell 7 通过，覆盖 20 至 118 个可用列的 10 种宽度。80 × 24 交互终端使用独立离线副本，确认剧情播放、选择、帮助翻页、试招和查包时，七项常用命令固定在标题下方，玩家操作区不再重复显示。只同步 `MudConsole.cs`，未重新打包或重启联机客户端、服务器。
+- `tools/Test-Foundation.ps1` 116/116、首卷快速检查 54 项、团结 PlayMode 45/45 通过。工作区架构检查仍被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断；排除忽略项后，`.artifacts/validation/mud-menu-20261226/` 的 12 个程序集检查通过。
+
+## 2026-12-26：MUD 一键联机与分区终端
+
+- Windows PowerShell 5.1 和 PowerShell 7 通过 `tools/tests/Test-MudConsole.ps1`。`-Installed` 在隔离端口 7361 通过一键 CMD 冷启动、复用同一进程、登录续读和道具提示去重。`tools/tests/Test-InsectSpaceServer.ps1` 通过。
+- 在隔离服 21784 和离线副本用 80 列、24 行交互终端检查逐字播放、回车、空格、中文自由输入、查询时保留选项、翻页、试招状态和 `NO_COLOR`。客户端在线时第二次一键启动被拒绝。另用一键入口的交互分支启动真实 GM 和客户端子进程，测试时将新窗口的标准流重定向，GM 首次状态确认客户端在线。未人工核验资源管理器双击后的桌面窗口焦点。
+- 隔离服客户端按 `step`、`press` 过河开窍，登记获得报到帖，木棚试招月刃后冷却 60 帧、调息后 40 帧，撤退成功。只验证已有试招的展示，不代表新增了实时战斗传输。测试服已关闭。默认服 17779 未重启，GM 只读复查仍在“河水到膝”，20 枚元石、3 件随身物品。
+- 仓库 `Apply` 同步启动脚本及 `MudConsole.cs`，未新建母包或 Core，仍为 `native-patch-087fc25c33ab4aa497d620aaac36009b`。`GameAssembly.dll` 哈希未变。`tools/tests/Test-MudTest.ps1 -Installed` 在独立副本通过。
+- `Configuration=MudConsoleCheck` 下 `tools/Test-Foundation.ps1` 116/116、启动验证 20 帧、首卷快速检查 54 项通过。团结 PlayMode 45/45、EditMode 62/62。工作区 `tools/Test-Architecture.ps1` 被 Git 忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断；排除忽略项的检查输入在 `.artifacts/validation/mud-terminal-layout-20261226/` 通过，12 个程序集。
+
+## 2026-12-26：MUD 道具获得提示
+
+- 独立角色服 21783 预发 2 片月兰花瓣，原生客户端选择旧木牌，选项回应后、石阶闲谈前提示小包干粮、入典名牌和旧木牌各 1 件。直接登记只提示学堂报到帖 1 件；环顾、查包、重连均未重复。GM 查得 4 件剧情物品、2 片花瓣、55 元石。测试服已关闭。
+- 玩家离线后按原桌面环境更新默认服 17779，服务端 DLL 与 21783 验证版哈希一致。重启前后 GM `/s`、`/b` 数据及存档修改时间不变。原生客户端重连后仅执行 `/b`、`/v`、`/q`，仍在“河水到膝”选路前，20 元石、3 件随身物品，未重复提示历史获得记录。
+- `Configuration=ItemNoticeCheck` 下 `tools/Test-Foundation.ps1` 116/116、启动验证 20 帧、首卷快速检查 54 项通过。包含三种旧物、两条登记路线、快进、读档、借用、在线 GM 发放与重复操作号。团结隔离工程 PlayMode 45/45、EditMode 62/62。
+- 同母包热更 `native-patch-087fc25c33ab4aa497d620aaac36009b`，原生校验、终端预检及 `tools/tests/Test-MudTest.ps1 -Installed` 通过；离线布袋分支和登记提示各一次。
+- 工作区 `tools/Test-Architecture.ps1` 仍受已忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断。当前检查输入排除 Git 忽略项后在 `.artifacts/validation/mud-item-notice-20261226/` 通过，12 个程序集。
+
+## 2026-12-26：第一章钱包与旧档迁移
+
+- 17779 按原桌面环境重启，确认同目录保留 v1 备份。玩家 1 的旧模拟赠送从 10 枚清至 0，钱包版本从 1 到 2；其余 GM 状态数据不变。原生客户端仅查询 `/b`、`/w`、`/s`、`/g`、`/v` 后退出，仍在“家中旧物”，未开窍、0 元石、空背包。客户端及 GM 常规查询不再显示仙元石。
+- `Configuration=WalletCheck` 下 `tools/Test-Foundation.ps1` 复跑 115/115、服务端 20 帧、首卷快速检查 54 项通过。首次新增测试误将进程内 GM 对象强转为 JSON，已修正。覆盖旧档备份、重复加载、其他余额及坏档保护、开窍和登记前后显示。
+- 团结隔离工程 PlayMode 45/45、EditMode 62/62。同母包热更 `native-patch-339603567bd14d02b69e12bae92d383e`，原生校验、终端预检及 `tools/tests/Test-MudTest.ps1 -Installed` 通过。
+- `tools/Test-Architecture.ps1` 在工作区仍被已忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断。当前检查输入排除 Git 忽略项后在 `.artifacts/validation/mud-midgame-20261226/` 通过，12 个程序集。
+
+## 2026-12-26：联机钱包与 GM 在线状态
+
+- 同母包热更 `native-patch-75e367f7843f4f6595efb0cf52cb3535`，原生校验、终端预检、`tools/tests/Test-MudTest.ps1 -Installed` 通过，未重建母包。团结隔离工程 PlayMode 45/45、EditMode 62/62。
+- 端口 21782 独立新角色从两种余额均为 0 开始。保持原生客户端在线，GM 发 17 元石、4 份月兰花瓣和 1 只月光蛊，原会话 `/b`、`/w`、`/s`、`/g`、`/v` 查询与 GM 一致，`/q` 后 GM 状态由在线变为离线。17779 用原桌面启动环境重启，旧档仍在“家中旧物”，0 元石、10 仙元石，实际查询前后 GM 状态数据一致。未向该角色发放物品。Windows 打包应用的本地应用数据可能被重定向，同一端口联调应沿用原开服环境。
+- 原 GM 占用 Debug DLL，改用 `Configuration=WalletCheck` 跑 `tools/Test-Foundation.ps1`。一次并行验证时 `economy.kcp-resource-room-client-server-end-to-end` 帧哈希比较失败，未修改该测试，完整复跑 115/115、20 帧启动及 54 项首卷快速检查通过。
+- `tools/Test-Architecture.ps1` 在工作区仍被已忽略的 `shared/com.insectspace.contracts/bin.meta` 阻断。当前架构输入排除 Git 忽略项后在 `.artifacts/validation/mud-wallet-20261226/` 通过，12 个程序集。
+
+## 2026-12-26：Windows 角色服启动器
+
+- 无参数运行 `tools/Start-InsectSpaceServer.cmd`，修复前未开服时报 `ServerUnavailable`；修复后在 17779 自动开服、进入 GM，重复启动复用同一 PID，`/q` 后仍可查询 `/s`、`/b`。原 `player-1.isp` 的 SHA-256 未变。
+- `tools/tests/Test-InsectSpaceServer.ps1` 通过：独立端口验证批处理不自动开服、默认入口冷启动、重复打开、退出后输出管道关闭、GM 重连和测试服清理。`tools/Test-Foundation.ps1` 114/114、服务端 20 帧验证和首卷快速检查 54 项通过。
+- 工作区 `tools/Test-Architecture.ps1` 仍被已忽略的 `shared/com.insectspace.contracts/bin.meta` 非便携 GUID 阻断。将当前检查输入排除 Git 忽略项后复制到 `.artifacts/validation/server-launch-20261226-1616/`，检查通过（12 个程序集）。本次仅改启动工具、测试和文档，未重跑 Unity 测试或重打客户端。
+
 ## 2026-12-26：Windows MUD 三端联调
 
 - `tools/Test-Foundation.ps1` 工作区 114/114，服务端 20 帧验证通过。本机附加的首卷快速数值检查 54 项通过。新增真实 TCP 和同用户管理管道、重连与服务重启、操作号重试、单写锁、坏档保护、服务端章节重载测试。

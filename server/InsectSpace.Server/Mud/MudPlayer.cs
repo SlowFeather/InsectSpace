@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using InsectSpace.Balance;
 using InsectSpace.Config;
@@ -16,10 +17,29 @@ namespace InsectSpace.Server.Mud;
 // business state reachable through story actions and the local operator's workshop commands.
 internal sealed record MudSave(int Schema, long PlayerId, string Home, MudProgressComponent Progress,
     bool Awakened, int RulesVersion, long YuanShi, long XianYuanShi, long WalletRevision,
-    WorkshopService.SavedInventory Workshop, Dictionary<string, LocalGmConsole.GrantReceipt> Grants);
+    WorkshopService.SavedInventory Workshop, Dictionary<string, LocalGmConsole.GrantReceipt> Grants,
+    MudIdentity Identity = null);
+
+// This is a display identity for the single-player development host, not a login or routing key.
+internal sealed record MudIdentity(string Name, int Uid)
+{
+    private static readonly string[] Names =
+    [
+        "青砚", "怀川", "云岫", "行舟", "听澜", "知秋", "清越", "松言",
+        "临渊", "景和", "疏桐", "长风", "砚溪", "竹青", "明川", "望舒"
+    ];
+
+    public static MudIdentity Create(bool legacy) => new(
+        legacy ? MudChapter.Protagonist : Names[RandomNumberGenerator.GetInt32(Names.Length)],
+        RandomNumberGenerator.GetInt32(10_000_000, 100_000_000));
+
+    public bool Valid() => Uid is >= 10_000_000 and < 100_000_000 &&
+        Name is { Length: 2 } && Name.All(c => c is >= '\u4e00' and <= '\u9fff');
+}
 
 internal sealed class MudPlayer : IMudCharacter, IDisposable
 {
+    private const int SaveSchema = 3;
     private readonly LocalPlayerServices player = new(workshopMode: true, storyMode: true);
     private readonly LocalGmConsole gm;
     private readonly MudStore store;
@@ -31,11 +51,13 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
     private CultivationSnapshot Growth => player.Cultivation.Snapshot(Principal);
     private WorkshopSnapshot State => player.Workshop.Snapshot(Principal, Growth);
     public MudChapter Chapter { get; private set; }
+    public MudIdentity Identity { get; }
+    public bool ClientConnected => session != null;
     public bool InTrial => session?.InBattle == true;
     public long Stones => State.Wallet.YuanShi;
-    public long ImmortalStones => State.Wallet.XianYuanShi;
     public string[] Items => Chapter.BagItems.Concat(State.Materials.Select(m =>
         $"{player.Workshop.Catalog.Items[m.Id].Name} ×{m.Count}")).ToArray();
+    public bool OwnsGu(int definitionId) => State.Inventory.Any(g => g.DefinitionId == definitionId);
     public string[] Gu
     {
         get
@@ -58,7 +80,7 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
 
     private MudChapter LoadChapter()
     {
-        var chapter = new MudChapter(new NpcRelationshipStore());
+        var chapter = new MudChapter(new NpcRelationshipStore(), Identity.Name);
         chapter.Initialize(JsonSerializer.Deserialize<MudScript>(File.ReadAllBytes(scriptPath),
             new JsonSerializerOptions { IncludeFields = true }));
         return chapter;
@@ -71,16 +93,18 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
         string root = AppContext.BaseDirectory;
         training = TrainingRules.From(new Tables(name => new ByteBuf(File.ReadAllBytes(Path.Combine(root, "Data", name + ".bytes")))));
         this.scriptPath = scriptPath ?? Path.Combine(root, MudScript.Address + ".json");
-        Chapter = LoadChapter();
-
         var saved = store.Load();
+        Identity = saved == null ? MudIdentity.Create(legacy: false) :
+            saved.Schema is 1 or 2 ? MudIdentity.Create(legacy: true) : saved.Identity;
+        if (Identity?.Valid() != true) throw new InvalidDataException("Invalid MUD identity.");
+        Chapter = LoadChapter();
         if (saved == null)
         {
             Chapter.BindServerPlan(player.Cultivation.PrepareCeremony(Principal, null, null));
             Save();
             return;
         }
-        if (saved.Schema != 1 || saved.PlayerId != Principal.PlayerId || saved.Home != Principal.HomeRealmId ||
+        if (saved.Schema is not (1 or 2 or SaveSchema) || saved.PlayerId != Principal.PlayerId || saved.Home != Principal.HomeRealmId ||
             saved.RulesVersion != CultivationRules.Version || saved.WalletRevision < 0 ||
             saved.YuanShi < 0 || saved.XianYuanShi < 0 || saved.Grants.Count > WorkshopService.MaxOperations ||
             (saved.Progress.openedAperture && !saved.Awakened))
@@ -92,6 +116,10 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
         var growth = saved.Awakened ? new CultivationSnapshot(Principal.PlayerId, Principal.HomeRealmId,
             1, saved.RulesVersion, 1, MortalStage.Initial, aptitude) : Growth;
         player.Cultivation.PrepareCeremony(Principal, aptitude, growth);
+        // The only source of immortal stones on the v1 story host was one simulated order.
+        bool removeSeed = saved is { Schema: 1, XianYuanShi: 10, WalletRevision: > 0 };
+        if (removeSeed)
+            saved = saved with { XianYuanShi = 0, WalletRevision = checked(saved.WalletRevision + 1) };
         lock (player.Service.WorkshopGate)
         {
             var account = player.Service.WorkshopAccount(Principal);
@@ -100,6 +128,8 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
         }
         player.Workshop.Restore(Principal, growth, saved.Workshop);
         foreach (var grant in saved.Grants) gm.Receipts.Add(grant.Key, grant.Value);
+        if (saved.Schema < SaveSchema)
+            store.Commit(saved with { Schema = SaveSchema, Identity = Identity }, backupSchema: saved.Schema);
     }
 
     public (string Text, int Delay) Open()
@@ -113,7 +143,7 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
         Chapter = updated;
         session = new MudPrototypeSession(Chapter, () => { }, () => { }, trainingRules: training, character: this);
         screen = new MudScreen(session);
-        return (screen.Render(null), screen.Delay);
+        return ($"〔{Identity.Name} · UID：{Identity.Uid}〕\n" + screen.Render(null), screen.Delay);
     }
 
     public (string Text, int Delay) Submit(string command)
@@ -148,17 +178,22 @@ internal sealed class MudPlayer : IMudCharacter, IDisposable
         var after = State;
         // Failed refinement may destroy an instance and charge a fee.
         if (before.Revision != after.Revision || before.EconomyRevision != after.EconomyRevision ||
-            before.CultivationRevision != after.CultivationRevision) Save();
+            before.CultivationRevision != after.CultivationRevision)
+        {
+            Save();
+            if (result.Ok && !result.Replayed && result.Data is LocalGmConsole.GrantDetails { Kind: "item" or "gu" } grant)
+                session?.NotifyItem(grant.Name, grant.Quantity);
+        }
         return result;
     }
 
     private void Save()
     {
         var state = State;
-        store.Commit(new MudSave(1, Principal.PlayerId, Principal.HomeRealmId,
+        store.Commit(new MudSave(SaveSchema, Principal.PlayerId, Principal.HomeRealmId,
             Chapter.CaptureProgress(session?.InBattle == true), Growth.Awakened, Growth.RulesVersion,
             state.Wallet.YuanShi, state.Wallet.XianYuanShi, state.EconomyRevision,
-            player.Workshop.Export(Principal, Growth), gm.Receipts));
+            player.Workshop.Export(Principal, Growth), gm.Receipts, Identity));
     }
 
     public void Close()

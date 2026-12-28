@@ -53,6 +53,7 @@ static class GmTests
         Check(gm.Execute("/i").Message.Contains("月华石") && !gm.Execute("/i").Message.Contains("月光蛊"));
         Check(gm.Execute("/g").Message.Contains("月光蛊") && !gm.Execute("/g").Message.Contains("月华石"));
         Check(gm.Execute("/w").Message.Contains("元石 117") && gm.Execute("/s").Code == "Status");
+        Check(gm.Execute("/b").Message.Contains("仙元石 10（模拟）") && !gm.Execute("/s").Message.Contains("客户端在线"));
         foreach (string line in new[] { "/b 2", "/gg", "/gi 1001", "/gs -1", "/gg 1001 3 @G1", "/q now", "/bad" })
             Check(!gm.Execute(line).Ok);
         Check(State(p).Inventory.Count == 2 && State(p).Wallet.YuanShi == 117 && gm.Execute("/q").Code == "Quit");
